@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261223c" />
+  <link rel="stylesheet" href="./styles.css?v=20261223d" />
 </head>
 <body data-active-view="map">
   <header class="app-header">
@@ -596,12 +596,50 @@
     </div>
   </dialog>
 
+  <!-- 실내 3D 공간 투어 + 실제 사진 대조 모달 -->
+  <dialog id="room3d-dialog" class="modal-dialog room3d-dialog" aria-labelledby="room3d-title">
+    <div class="modal-card room3d-card">
+      <div class="modal-header room3d-header">
+        <div class="room3d-header-left">
+          <h2 id="room3d-title">🏠 3D 실내 공간</h2>
+          <select id="room3d-select" class="select room3d-select" aria-label="3D 공간 매물 선택"></select>
+          <span id="room3d-meta" class="room3d-meta"></span>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="room3d-dialog" aria-label="닫기">✕</button>
+      </div>
+      <div class="room3d-body">
+        <div class="room3d-stage">
+          <div class="room3d-toolbar">
+            <button type="button" class="room3d-tool-btn is-active" id="btn-room3d-overview">조감도(3D)</button>
+            <button type="button" class="room3d-tool-btn" id="btn-room3d-top">평면뷰(2D)</button>
+            <button type="button" class="room3d-tool-btn is-active" id="btn-room3d-walls">벽 낮춤 ON</button>
+            <button type="button" class="room3d-tool-btn is-active" id="btn-room3d-furn">가구 ON</button>
+            <div class="room3d-floor-btns" id="room3d-floor-btns" hidden>
+              <button type="button" class="room3d-tool-btn is-active" data-floor="1">1층</button>
+              <button type="button" class="room3d-tool-btn" data-floor="2">2층</button>
+              <button type="button" class="room3d-tool-btn" data-floor="all">전체 2층</button>
+            </div>
+          </div>
+          <div id="room3d-canvas-wrap" class="room3d-canvas-wrap">
+            <div id="room3d-hotspots" class="room3d-hotspots"></div>
+          </div>
+          <div id="room3d-room-bar" class="room3d-room-bar" aria-label="방별 시점 이동"></div>
+        </div>
+        <aside id="room3d-photo-panel" class="room3d-side-panel" aria-label="선택 방 실제 사진 및 평면도 대조"></aside>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="./secondary_data/mito_properties_data.js"></script>
   <script src="./secondary_data/mito_infra_data.js"></script>
   <script src="./secondary_data/mito_compare_details_data.js"></script>
-  <script src="./app.js?v=20261223c"></script>
+  <script src="./secondary_data/mito_room3d_models.js?v=20261223d"></script>
+  <script src="./room3d.js?v=20261223d"></script>
+  <script src="./app.js?v=20261223d"></script>
 </body>
 </html>

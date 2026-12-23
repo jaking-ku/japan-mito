@@ -1375,6 +1375,11 @@
 
         <div class="detail-actions">
           ${
+            window.MitoRoom3D && window.MitoRoom3D.hasModel(b.building_id)
+              ? `<button type="button" class="btn btn-room3d btn-sm" id="detail-open-room3d">🏠 3D 공간</button>`
+              : ""
+          }
+          ${
             room.url || b.url
               ? `<a href="${escapeHtml(room.url || b.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${escapeHtml(room.source_label || "공식")} 상세보기 ↗</a>`
               : `<span class="btn btn-outline btn-sm" style="opacity:.6;cursor:default;">공식 링크 없음</span>`
@@ -1398,6 +1403,9 @@
     panel.hidden = false;
 
     document.getElementById("detail-close-btn")?.addEventListener("click", closeDetailPanel);
+    document.getElementById("detail-open-room3d")?.addEventListener("click", () => {
+      window.MitoRoom3D?.open(b.building_id);
+    });
     document.getElementById("detail-fav-btn")?.addEventListener("click", () => toggleFavorite(b.building_id));
     document.getElementById("btn-fit-walk-route")?.addEventListener("click", () => fitMapToActiveRoute());
     document.getElementById("detail-note-input")?.addEventListener("input", (e) => {
@@ -2375,6 +2383,13 @@
               <div class="compare-head-actions">
                 <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(it.building_id)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
                 <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(it.building_id)}">📍 지도</button>
+                ${
+                  window.MitoRoom3D && window.MitoRoom3D.hasModel(it.building_id)
+                    ? `<button type="button" class="btn btn-sm btn-room3d" data-open-room3d="${escapeHtml(it.building_id)}">🏠 3D 공간</button>`
+                    : window.MitoRoom3D && window.MitoRoom3D.getExcludedReason(it.building_id)
+                    ? `<span class="mini-badge mini-badge-no3d" title="${escapeHtml(window.MitoRoom3D.getExcludedReason(it.building_id))}">실내사진 없음</span>`
+                    : ""
+                }
                 ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="btn btn-sm btn-station">공식 ↗</a>` : ""}
               </div>
               ${note ? `<div class="compare-price-sub" style="color:#be123c;margin-top:6px;">메모: ${escapeHtml(note)}</div>` : ""}
@@ -2482,6 +2497,11 @@
                 <div class="compare-head-actions">
                   <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(it.building_id)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
                   <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(it.building_id)}">📍 3D 지도 보기</button>
+                  ${
+                    window.MitoRoom3D && window.MitoRoom3D.hasModel(it.building_id)
+                      ? `<button type="button" class="btn btn-sm btn-room3d" data-open-room3d="${escapeHtml(it.building_id)}">🏠 3D 공간 투어</button>`
+                      : ""
+                  }
                   ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="btn btn-sm btn-station">공식 보기 ↗</a>` : ""}
                   ${it.alt_url ? `<a href="${escapeHtml(it.alt_url)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">다른 출처 ↗</a>` : ""}
                 </div>
@@ -2507,6 +2527,7 @@
     const dlg = document.getElementById("photo-lightbox-dialog");
     if (dlg && !dlg.open) dlg.showModal();
   }
+  window.MitoOpenPhotoLightbox = openPhotoLightbox;
 
   function renderLightbox() {
     const { title, photos, index } = state.lightbox;
@@ -3031,6 +3052,11 @@
       });
     });
     document.getElementById("compare-workspace")?.addEventListener("click", (e) => {
+      const r3dBtn = e.target.closest("[data-open-room3d]");
+      if (r3dBtn) {
+        window.MitoRoom3D?.open(r3dBtn.dataset.openRoom3d);
+        return;
+      }
       const lbBtn = e.target.closest("[data-open-lightbox]");
       if (lbBtn) {
         openPhotoLightbox(lbBtn.dataset.openLightbox, Number(lbBtn.dataset.photoIdx || 0));
