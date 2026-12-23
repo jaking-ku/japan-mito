@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>미토역 3D 매물 지도 &amp; 주재원 이사 준비</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-active-view="map">
+  <header class="app-header">
+    <div class="header-brand">
+      <span class="brand-mark" aria-hidden="true">水戸</span>
+      <div class="brand-text">
+        <h1>미토역 3D 매물 지도</h1>
+        <p class="brand-sub">배우자 동반 주재원 정착 포털 · 향릉주판 &amp; SUUMO 연동</p>
+      </div>
+    </div>
+
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <button type="button" class="nav-tab is-active" data-view-target="map">3D 매물 지도</button>
+      <button type="button" class="nav-tab" data-view-target="prep">주재원 이사 준비</button>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-outline btn-sm btn-sync" id="btn-open-sync" aria-label="커플 실시간 공유 설정">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <span id="sync-btn-label">커플 공유</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-open-backup" aria-label="데이터 백업 및 복원">
+        백업/복원
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-property">
+        + 매물 추가
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- 3D 지도 & 매물 탐색 영역 -->
+    <section class="workspace-view is-active" id="map-workspace" aria-label="3D 매물 지도 및 목록">
+      <aside class="property-sidebar" id="property-sidebar" aria-label="매물 검색 및 목록">
+        <div class="sidebar-top">
+          <div class="search-row">
+            <label for="filter-query" class="sr-only">건물명 또는 주소 검색</label>
+            <input type="search" id="filter-query" class="input" placeholder="건물명, 주소 검색 (예: 城南, 宮町)" />
+            <button type="button" class="btn-fav-filter" id="btn-filter-fav" aria-pressed="false" title="찜한 매물만 보기">
+              ★ 찜
+            </button>
+          </div>
+
+          <div class="filter-grid">
+            <label class="filter-field">
+              <span>최소 월세</span>
+              <select id="filter-min-rent" class="select">
+                <option value="">전체</option>
+                <option value="4">4만엔 이상</option>
+                <option value="5">5만엔 이상</option>
+                <option value="6">6만엔 이상</option>
+                <option value="7">7만엔 이상</option>
+                <option value="8">8만엔 이상</option>
+                <option value="9">9만엔 이상</option>
+                <option value="10">10만엔 이상</option>
+                <option value="12">12만엔 이상</option>
+                <option value="15">15만엔 이상</option>
+                <option value="18">18만엔 이상</option>
+                <option value="20">20만엔 이상</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>최대 월세</span>
+              <select id="filter-max-rent" class="select">
+                <option value="">전체</option>
+                <option value="6">6만엔 이하</option>
+                <option value="7">7만엔 이하</option>
+                <option value="8">8만엔 이하</option>
+                <option value="9">9만엔 이하</option>
+                <option value="10">10만엔 이하</option>
+                <option value="12">12만엔 이하</option>
+                <option value="15">15만엔 이하</option>
+                <option value="18">18만엔 이하</option>
+                <option value="20">20만엔 이하</option>
+                <option value="23">23만엔 이하</option>
+                <option value="25">25만엔 이하</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>최소 면적</span>
+              <select id="filter-min-area" class="select">
+                <option value="">전체</option>
+                <option value="35">35㎡ 이상 (약 11평+)</option>
+                <option value="45">45㎡ 이상 (약 14평+)</option>
+                <option value="55">55㎡ 이상 (약 17평+)</option>
+                <option value="65">65㎡ 이상 (약 20평+)</option>
+                <option value="75">75㎡ 이상 (약 23평+)</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>미토역 도보</span>
+              <select id="filter-walk" class="select">
+                <option value="">전체</option>
+                <option value="10">10분 이내</option>
+                <option value="15">15분 이내</option>
+                <option value="20">20분 이내</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>준공년도</span>
+              <select id="filter-min-year" class="select">
+                <option value="">전체</option>
+                <option value="2024">2024년 이후 (신축~2년)</option>
+                <option value="2021">2021년 이후 (5년 이내)</option>
+                <option value="2016">2016년 이후 (10년 이내)</option>
+                <option value="2011">2011년 이후 (15년 이내)</option>
+                <option value="2006">2006년 이후 (20년 이내)</option>
+                <option value="2000">2000년 이후</option>
+                <option value="1990">1990년 이후</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>정렬</span>
+              <select id="filter-sort" class="select">
+                <option value="distance">역 가까운순</option>
+                <option value="built_desc">신축순 (준공 최신순)</option>
+                <option value="rent_asc">월세 낮은순</option>
+                <option value="rent_desc">월세 높은순</option>
+                <option value="area_desc">면적 넓은순</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="compact-filter-row">
+            <span class="filter-section-label">출처</span>
+            <div class="chip-row" role="group" aria-label="매물 출처 필터" id="source-chips">
+              <button type="button" class="chip is-active" data-source="ALL">전체</button>
+              <button type="button" class="chip" data-source="향릉주판">향릉주판</button>
+              <button type="button" class="chip" data-source="SUUMO">SUUMO</button>
+            </div>
+          </div>
+
+          <div class="compact-filter-row">
+            <span class="filter-section-label">유형</span>
+            <div class="chip-row" role="group" aria-label="건물 유형 필터" id="type-chips">
+              <button type="button" class="chip is-active" data-btype="ALL">전체</button>
+              <button type="button" class="chip" data-btype="맨션">맨션</button>
+              <button type="button" class="chip" data-btype="단독주택">단독주택</button>
+              <button type="button" class="chip" data-btype="아파토">아파토</button>
+            </div>
+          </div>
+
+          <div class="layout-header">
+            <span class="filter-section-label">방 구조 (간도리)</span>
+            <button type="button" class="link-btn" id="btn-toggle-layout-guide" aria-expanded="false" aria-controls="layout-guide-box">
+              간도리 뜻 보기 ▾
+            </button>
+          </div>
+
+          <div class="layout-guide-box" id="layout-guide-box" hidden>
+            <p class="guide-abbr">
+              <strong>L</strong> 거실(Living) · <strong>D</strong> 식당(Dining) · <strong>K</strong> 주방(Kitchen) · <strong>S</strong> 다용도실(Service room)
+            </p>
+            <ul class="guide-list">
+              <li><strong>1LDK</strong>: 방 1개 + 거실 겸 식당·주방 (신혼·부부 알뜰형)</li>
+              <li><strong>2DK</strong>: 방 2개 + 식당 겸 주방 (거실 없이 방 분리형)</li>
+              <li><strong>2LDK</strong>: 방 2개 + 거실·식당·주방 (부부 여유형)</li>
+              <li><strong>3DK+</strong>: 방 3개 이상 + 식당/거실·주방 (서재·손님방 가능)</li>
+            </ul>
+          </div>
+
+          <div class="chip-row" role="group" aria-label="간도리 필터" id="layout-chips">
+            <button type="button" class="chip is-active" data-layout="ALL">전체</button>
+            <button type="button" class="chip" data-layout="1LDK">1LDK (방1+거실)</button>
+            <button type="button" class="chip" data-layout="2DK">2DK (방2+주방)</button>
+            <button type="button" class="chip" data-layout="2LDK">2LDK (방2+거실)</button>
+            <button type="button" class="chip" data-layout="3DK+">3DK+ (방3+)</button>
+          </div>
+
+          <div class="sidebar-meta">
+            <span id="property-summary">데이터 불러오는 중...</span>
+            <button type="button" class="link-btn" id="btn-reset-filters">초기화</button>
+          </div>
+        </div>
+
+        <div class="property-list" id="property-list" role="list"></div>
+      </aside>
+
+      <div class="map-stage" id="map-stage">
+        <div id="map" class="map-canvas" role="application" aria-label="미토역 주변 3D 부동산 지도"></div>
+
+        <!-- 지도 범례 -->
+        <div class="map-legend" aria-label="건물 색상 범례">
+          <span class="legend-item"><i class="dot dot-station"></i>미토역</span>
+          <span class="legend-item"><i class="dot dot-fav"></i>찜한 매물</span>
+          <span class="legend-item"><i class="dot dot-selected"></i>선택 중</span>
+          <span class="legend-item"><i class="dot dot-other"></i>일반·주변</span>
+        </div>
+
+        <!-- 좌표 선택 모드 배너 -->
+        <div class="pick-banner" id="pick-banner" hidden>
+          <span>지도를 클릭해 매물 위치를 지정하세요.</span>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-cancel-pick">취소</button>
+        </div>
+
+        <!-- 시야 각도 조절 플로팅 컨트롤 -->
+        <div class="camera-panel" id="camera-panel">
+          <button type="button" class="camera-toggle" id="btn-toggle-camera" aria-expanded="false" aria-controls="camera-body">
+            <span>3D 시야 조절</span>
+            <span class="camera-toggle-icon" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="camera-body" id="camera-body">
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="slider-pitch">기울기 (Pitch)</label>
+                <output id="output-pitch" for="slider-pitch">52°</output>
+              </div>
+              <input type="range" id="slider-pitch" min="0" max="70" step="1" value="52" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="slider-bearing">회전 (Bearing)</label>
+                <output id="output-bearing" for="slider-bearing">-18°</output>
+              </div>
+              <input type="range" id="slider-bearing" min="-180" max="180" step="1" value="-18" />
+            </div>
+
+            <div class="preset-grid">
+              <button type="button" class="preset-btn" data-preset="2d">2D 평면</button>
+              <button type="button" class="preset-btn" data-preset="3d">3D 기본</button>
+              <button type="button" class="preset-btn" data-preset="north">북쪽 출구뷰</button>
+              <button type="button" class="preset-btn" data-preset="south">남쪽 출구뷰</button>
+              <button type="button" class="preset-btn preset-wide" data-preset="station">미토역 중심</button>
+            </div>
+
+            <div class="toggle-row">
+              <button type="button" class="toggle-pill is-on" id="btn-toggle-rings" aria-pressed="true">도보 반경 원</button>
+              <button type="button" class="toggle-pill is-on" id="btn-toggle-badges" aria-pressed="true">가격 배지</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 선택 건물 상세 패널 (데스크톱: 슬라이드 카드, 모바일: 바텀시트) -->
+        <aside class="detail-panel" id="detail-panel" aria-label="선택된 매물 상세 정보" hidden>
+          <div class="detail-drag-handle" aria-hidden="true"></div>
+          <div class="detail-content" id="detail-content"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 주재원 이사 준비 탭 -->
+    <section class="workspace-view prep-workspace" id="prep-workspace" aria-label="배우자 동반 주재원 이사 준비">
+      <div class="prep-container">
+        <div class="prep-summary-card">
+          <div class="prep-summary-main">
+            <div>
+              <span class="dday-badge" id="dday-badge">D-100</span>
+              <h2>일본 미토 주재원 이사 준비표</h2>
+              <p class="muted">배우자 동반 부임 기준으로 꼭 챙겨야 할 서류, 짐, 현지 정착 절차를 정리했습니다.</p>
+            </div>
+            <label class="target-date-box">
+              <span>부임 목표일</span>
+              <input type="date" id="target-date-input" class="input" value="2027-04-01" />
+            </label>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span>전체 준비 진행률</span>
+              <strong id="prep-progress-text">0 / 0 (0%)</strong>
+            </div>
+            <div class="progress-bar" role="progressbar" id="prep-progress-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="prep-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="phase-mini-grid" id="phase-mini-grid"></div>
+        </div>
+
+        <div class="prep-toolbar">
+          <div class="prep-filter-group">
+            <span class="filter-title">카테고리</span>
+            <div class="chip-row" id="prep-category-chips">
+              <button type="button" class="chip is-active" data-cat="ALL">전체</button>
+              <button type="button" class="chip" data-cat="비자·서류">비자·서류</button>
+              <button type="button" class="chip" data-cat="금융·통신">금융·통신</button>
+              <button type="button" class="chip" data-cat="짐·이사">짐·이사</button>
+              <button type="button" class="chip" data-cat="미토 현지정착">미토 현지정착</button>
+            </div>
+          </div>
+
+          <div class="prep-filter-group">
+            <span class="filter-title">담당자</span>
+            <div class="chip-row" id="prep-owner-chips">
+              <button type="button" class="chip is-active" data-owner="ALL">전체</button>
+              <button type="button" class="chip" data-owner="본인">본인</button>
+              <button type="button" class="chip" data-owner="배우자">배우자</button>
+              <button type="button" class="chip" data-owner="공통">공통</button>
+            </div>
+          </div>
+
+          <div class="prep-toolbar-actions">
+            <label class="check-inline">
+              <input type="checkbox" id="prep-only-undone" />
+              <span>미완료만 보기</span>
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-task">+ 항목 추가</button>
+          </div>
+        </div>
+
+        <div class="prep-phases" id="prep-phases"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 모바일 하단 네비게이션 -->
+  <nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴">
+    <button type="button" class="mobile-nav-btn is-active" data-mobile-tab="map">
+      <span class="mobile-nav-icon" aria-hidden="true">🗺</span>
+      <span>3D 지도</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="list">
+      <span class="mobile-nav-icon" aria-hidden="true">🏢</span>
+      <span>매물 목록</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="prep">
+      <span class="mobile-nav-icon" aria-hidden="true">✅</span>
+      <span>이사 준비</span>
+    </button>
+  </nav>
+
+  <!-- 내 매물 추가 모달 -->
+  <dialog id="add-property-dialog" class="modal-dialog" aria-labelledby="add-prop-title">
+    <form method="dialog" class="modal-card" id="add-property-form">
+      <div class="modal-header">
+        <h2 id="add-prop-title">내 매물 직접 추가</h2>
+        <button type="button" class="icon-close" data-close-dialog="add-property-dialog" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <label class="form-field span-2">
+          <span>건물명 *</span>
+          <input type="text" name="building_name" class="input" required placeholder="예: サンライズ水戸駅南" />
+        </label>
+        <label class="form-field">
+          <span>월세 (만엔) *</span>
+          <input type="number" name="rent_man" class="input" step="0.1" min="1" required placeholder="7.5" />
+        </label>
+        <label class="form-field">
+          <span>관리비 (엔)</span>
+          <input type="number" name="management_fee_yen" class="input" step="100" min="0" value="3000" />
+        </label>
+        <label class="form-field">
+          <span>간도리</span>
+          <select name="layout" class="select">
+            <option value="1LDK">1LDK (방1+거실·주방)</option>
+            <option value="2DK">2DK (방2+식당·주방)</option>
+            <option value="2LDK" selected>2LDK (방2+거실·주방)</option>
+            <option value="3DK">3DK (방3+식당·주방)</option>
+            <option value="3LDK">3LDK (방3+거실·주방)</option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>전용면적 (㎡)</span>
+          <input type="number" name="area_sqm" class="input" step="0.1" min="10" placeholder="50.0" />
+        </label>
+        <label class="form-field">
+          <span>미토역 도보 (분)</span>
+          <input type="number" name="walk_minutes" class="input" min="1" max="60" placeholder="10" />
+        </label>
+        <label class="form-field">
+          <span>건물 층수 (3D 높이)</span>
+          <input type="number" name="estimated_floors" class="input" min="1" max="25" value="4" />
+        </label>
+        <label class="form-field">
+          <span>위도 (lat) *</span>
+          <input type="number" name="lat" id="custom-lat" class="input" step="0.000001" required value="36.369500" />
+        </label>
+        <label class="form-field">
+          <span>경도 (lng) *</span>
+          <input type="number" name="lng" id="custom-lng" class="input" step="0.000001" required value="140.476500" />
+        </label>
+        <div class="span-2">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-pick-on-map">📍 지도에서 클릭해서 위치 찍기</button>
+        </div>
+        <label class="form-field span-2">
+          <span>참고 링크 (URL)</span>
+          <input type="url" name="url" class="input" placeholder="https://www.koryo-j.co.jp/chintai/properties/..." />
+        </label>
+        <label class="form-field span-2">
+          <span>메모</span>
+          <textarea name="note" class="textarea" rows="2" placeholder="주차장 넓이, 남향 여부, 마트 거리 등"></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog="add-property-dialog">취소</button>
+        <button type="submit" class="btn btn-primary">지도에 추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 준비 항목 추가 모달 -->
+  <dialog id="add-task-dialog" class="modal-dialog" aria-labelledby="add-task-title">
+    <form method="dialog" class="modal-card" id="add-task-form">
+      <div class="modal-header">
+        <h2 id="add-task-title">이사 준비 항목 추가</h2>
+        <button type="button" class="icon-close" data-close-dialog="add-task-dialog" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <label class="form-field span-2">
+          <span>항목 제목 *</span>
+          <input type="text" name="title" class="input" required placeholder="예: 미토시 대형 마트 위치 확인" />
+        </label>
+        <label class="form-field">
+          <span>단계</span>
+          <select name="phase" class="select">
+            <option value="p1">1단계: 출국 3개월 전</option>
+            <option value="p2">2단계: 출국 1개월 전</option>
+            <option value="p3">3단계: 출국 1주 전</option>
+            <option value="p4">4단계: 미토 입국 직후 정착</option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>카테고리</span>
+          <select name="category" class="select">
+            <option value="비자·서류">비자·서류</option>
+            <option value="금융·통신">금융·통신</option>
+            <option value="짐·이사">짐·이사</option>
+            <option value="미토 현지정착">미토 현지정착</option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>담당자</span>
+          <select name="owner" class="select">
+            <option value="공통">공통</option>
+            <option value="본인">본인</option>
+            <option value="배우자">배우자</option>
+          </select>
+        </label>
+        <label class="form-field span-2">
+          <span>참고 설명/팁</span>
+          <textarea name="tip" class="textarea" rows="2" placeholder="필요 서류나 주의사항을 적어두세요."></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-dialog="add-task-dialog">취소</button>
+        <button type="submit" class="btn btn-primary">추가하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 커플 실시간 공유 모달 -->
+  <dialog id="sync-dialog" class="modal-dialog" aria-labelledby="sync-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="sync-title">💌 커플 실시간 공유 (Supabase)</h2>
+        <button type="button" class="icon-close" data-close-dialog="sync-dialog" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">둘만의 비밀 공유 코드를 연결하면 찜, 메모, 직접 추가한 매물, 이사 준비 체크리스트가 두 사람 휴대폰과 PC에 자동 동기화됩니다.</p>
+        <div class="sync-status-box" id="sync-status-box">미연결 (현재 이 기기에만 저장 중)</div>
+        <div class="form-grid">
+          <label class="form-field">
+            <span>내 닉네임</span>
+            <select id="sync-member-select" class="select">
+              <option value="남자친구">남자친구</option>
+              <option value="여자친구">여자친구</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>비밀 공유 코드 (6자 이상)</span>
+            <input type="text" id="sync-room-code" class="input mono" placeholder="예: mito2027-love" autocomplete="off" />
+          </label>
+        </div>
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-sync-connect">연결 및 동기화</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-gen-room-code">랜덤 코드 생성</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-sync-pull">지금 새로고침</button>
+          <button type="button" class="btn btn-station btn-sm" id="btn-copy-invite">초대 링크 복사</button>
+        </div>
+        <p class="status-msg" id="sync-msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <button type="button" class="btn btn-danger-outline btn-sm" id="btn-sync-disconnect">연결 해제</button>
+        <button type="button" class="btn btn-outline" data-close-dialog="sync-dialog">닫기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 데이터 백업/복원 모달 -->
+  <dialog id="backup-dialog" class="modal-dialog" aria-labelledby="backup-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="backup-title">내 데이터 백업 및 복원</h2>
+        <button type="button" class="icon-close" data-close-dialog="backup-dialog" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">찜 목록, 매물 메모, 직접 추가한 매물, 이사 준비 체크 상태는 현재 브라우저에 자동 저장됩니다. PC와 모바일 간 옮길 때는 아래 JSON 백업을 활용하세요.</p>
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-export-download">JSON 파일 다운로드</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-export-copy">클립보드 복사</button>
+          <label class="btn btn-outline btn-sm file-btn">
+            JSON 파일 불러오기
+            <input type="file" id="input-import-file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <label class="form-field">
+          <span>백업 JSON 미리보기 / 붙여넣기</span>
+          <textarea id="backup-textarea" class="textarea mono" rows="7" placeholder="복원할 JSON 데이터를 붙여넣고 아래 복원 버튼을 누르세요."></textarea>
+        </label>
+        <p class="status-msg" id="backup-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <button type="button" class="btn btn-danger-outline btn-sm" id="btn-reset-local">저장 데이터 초기화</button>
+        <div class="footer-right">
+          <button type="button" class="btn btn-outline" data-close-dialog="backup-dialog">닫기</button>
+          <button type="button" class="btn btn-primary" id="btn-import-apply">텍스트 복원</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./secondary_data/mito_properties_data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

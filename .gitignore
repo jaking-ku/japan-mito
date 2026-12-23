@@ -1,0 +1,9 @@
+*.pdf
+pdfs/
+interim_reports/02_expatriate_briefing_summary.md
+primary_data/
+intermediate_results/
+visualizations/
+__pycache__/
+*.pyc
+.DS_Store

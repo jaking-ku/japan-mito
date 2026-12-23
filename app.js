@@ -1,0 +1,2400 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "mito_portal_v1";
+  const SYNC_STORAGE_KEY = "mito_portal_sync_v1";
+  const SUPABASE_URL = "https://fnljnuoxwambcwrhapjz.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5IJRkrBFMClJwghPGPTguw_GH6jO_2R";
+  const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+
+  const DEFAULT_STATION = {
+    name_ko: "JR 미토역",
+    name_ja: "水戸駅",
+    lat: 36.3708,
+    lng: 140.4760,
+  };
+
+  const DEFAULT_CAMERA = {
+    center: [140.4760, 36.3708],
+    zoom: 15.2,
+    pitch: 52,
+    bearing: -18,
+  };
+
+  const PHASES = [
+    { id: "p1", title: "1단계: 출국 3개월 전", desc: "비자, 서류, 해외이사 견적, 주거 조건 확정" },
+    { id: "p2", title: "2단계: 출국 1개월 전", desc: "운전면허, 금융, 통신, 일본 주택 계약 및 공과금" },
+    { id: "p3", title: "3단계: 출국 1주 전", desc: "이사 발송, 기내/위탁 필수 짐 및 도장·서류 점검" },
+    { id: "p4", title: "4단계: 미토 입국 직후 정착", desc: "시청 전입신고, 계좌, 통신, 운전면허, 쓰레기 규칙" },
+  ];
+
+  const DEFAULT_TASKS = [
+    // 1단계: 출국 3개월 전
+    { id: "t101", phase: "p1", category: "비자·서류", owner: "본인", title: "재류자격인정증명서(COE) 발급 진행 확인", tip: "회사 담당 부서를 통해 본인 및 배우자 동반 신청 일정을 수시로 점검하세요." },
+    { id: "t102", phase: "p1", category: "비자·서류", owner: "배우자", title: "가족체재 비자 및 혼인관계증명서 아포스티유 준비", tip: "혼인관계증명서(상세) 영문 또는 국문 번역본과 아포스티유를 미리 발급해 두세요." },
+    { id: "t103", phase: "p1", category: "비자·서류", owner: "공통", title: "부부 여권 유효기간 확인 (최소 1년 이상 권장)", tip: "갱신이 필요하면 비자 신청 전에 먼저 재발급해야 합니다." },
+    { id: "t104", phase: "p1", category: "짐·이사", owner: "공통", title: "해외이사 업체 2~3곳 견적 및 가전 전압 점검", tip: "일본은 100V 환경이라 고출력 가전(전자레인지, 드라이기 등)은 현지 구매가 안전합니다." },
+    { id: "t105", phase: "p1", category: "짐·이사", owner: "공통", title: "치과/건강검진 및 장기 상비약 처방 계획", tip: "일본 치과·안과 초기 진료가 번거로울 수 있어 출국 전 마무리를 권장합니다." },
+    { id: "t106", phase: "p1", category: "미토 현지정착", owner: "공통", title: "미토역 북쪽/남쪽 출구 주거 조건 및 예산 조율", tip: "향릉주판 매물 중 출퇴근 동선, 주차장, 마트 거리를 3D 지도로 비교해 보세요." },
+
+    // 2단계: 출국 1개월 전
+    { id: "t201", phase: "p2", category: "비자·서류", owner: "공통", title: "국제운전면허증 + 한국 면허 영문/일문 번역 및 운전경력증명서", tip: "이바라키현에서 일본 면허로 교환(외면절체)할 때 운전경력증명서가 매우 중요합니다." },
+    { id: "t202", phase: "p2", category: "비자·서류", owner: "공통", title: "한국 전출(해외이주/거소) 및 건강보험 급여정지, 국민연금 확인", tip: "장기 출국 시 건강보험료 이중 납부를 막기 위해 회사 및 공단에 미리 문의하세요." },
+    { id: "t203", phase: "p2", category: "금융·통신", owner: "공통", title: "한국 휴대폰 번호 유지용 알뜰폰/로밍 요금제 전환", tip: "은행·카드 본인인증을 위해 문자 수신이 가능한 최저 요금제로 변경해 두세요." },
+    { id: "t204", phase: "p2", category: "금융·통신", owner: "공통", title: "해외겸용 신용카드, 초기 엔화 현금, 해외송금 수단 준비", tip: "일본은 초기 정착 시 현금 사용 비중이 있어 10~20만엔 정도 현금을 챙기면 편합니다." },
+    { id: "t205", phase: "p2", category: "미토 현지정착", owner: "공통", title: "일본 주택 계약 확정 및 전기·가스·수도·인터넷 개통 예약", tip: "가스는 입주 당일 현장 개전(방문 입회)이 필요하므로 일정을 미리 잡으세요." },
+    { id: "t206", phase: "p2", category: "금융·통신", owner: "본인", title: "일본 비자 스티커 수령 및 항공권 확정", tip: "수화물 허용 무게와 초과 요금 규정을 꼭 확인하세요." },
+
+    // 3단계: 출국 1주 전
+    { id: "t301", phase: "p3", category: "짐·이사", owner: "공통", title: "선박/항공 해외이사 짐 포장 및 발송 완료", tip: "바로 쓸 의류와 이불은 항공편이나 위탁 수화물로 분리해 두세요." },
+    { id: "t302", phase: "p3", category: "비자·서류", owner: "공통", title: "개인 도장(한자/영문 인감, 은행인) 기내 가방에 챙기기", tip: "일본 은행·주택 계약·시청 절차에서 도장을 요구하는 경우가 아직 있습니다." },
+    { id: "t303", phase: "p3", category: "비자·서류", owner: "공통", title: "여권, COE 원본, 가족관계/혼인관계증명서 원본 사본 지참", tip: "기내 가방에 종이 원본과 스마트폰 PDF 스캔본을 모두 보관하세요." },
+    { id: "t304", phase: "p3", category: "짐·이사", owner: "공통", title: "처방약 영문 진단서 및 기본 상비약(감기, 소화, 진통제)", tip: "일본 입국 반입 제한 성분 여부는 사전에 확인해 두세요." },
+    { id: "t305", phase: "p3", category: "짐·이사", owner: "공통", title: "110V(A타입) 멀티어댑터, 멀티탭, 초기 필수 생활용품", tip: "일본 콘센트는 11자 형태이며 전압이 낮으니 노트북·충전기만 사용하세요." },
+    { id: "t306", phase: "p3", category: "짐·이사", owner: "배우자", title: "초기 1주일용 한국 식재료 및 기본 조미료 소분 포장", tip: "육가공품(소시지, 쇠고기 등)은 일본 검역 반입 금지 품목이니 제외하세요." },
+
+    // 4단계: 미토 입국 직후 정착
+    { id: "t401", phase: "p4", category: "비자·서류", owner: "공통", title: "입국 공항(나리타/하네다)에서 재류카드 수령", tip: "공항 입국 심사대에서 바로 발급되며 항상 지참해야 합니다." },
+    { id: "t402", phase: "p4", category: "미토 현지정착", owner: "공통", title: "미토시청 전입신고(14일 이내), 배우자 주소등록, 마이넘버 안내", tip: "전입신고 후 재류카드 뒷면에 미토시 주소가 인쇄됩니다." },
+    { id: "t403", phase: "p4", category: "금융·통신", owner: "공통", title: "일본 휴대폰 번호 개통 (유심/eSIM)", tip: "은행 계좌 및 각종 배달·쇼핑 가입에 일본 번호가 필요합니다." },
+    { id: "t404", phase: "p4", category: "금융·통신", owner: "본인", title: "일본 은행 계좌 개설 (조요은행, 유초은행 등)", tip: "재류카드, 여권, 도장, 일본 전화번호, 사원증/재직증명서를 지참하세요." },
+    { id: "t405", phase: "p4", category: "비자·서류", owner: "공통", title: "이바라키 운전면허센터 외면절체(면허 교환) 예약/신청", tip: "미토시 인근 이바라키현 운전면허센터는 혼잡하므로 사전 예약과 서류를 챙기세요." },
+    { id: "t406", phase: "p4", category: "미토 현지정착", owner: "공통", title: "미토시 지정 쓰레기봉투 구매 및 분리배출 요일 확인", tip: "가연/불연/플라스틱/캔·병 배출 요일이 지역별로 다릅니다." },
+    { id: "t407", phase: "p4", category: "미토 현지정착", owner: "공통", title: "필수 대형 가전(세탁기, 냉장고, 전자레인지) 및 조명 확인", tip: "일본 임대주택은 천장 조명과 가스레인지가 없는 경우가 많아 입주 전 확인하세요." },
+    { id: "t408", phase: "p4", category: "미토 현지정착", owner: "배우자", title: "주변 슈퍼마켓, 드럭스토어, 병원, 미토역 버스 노선 파악", tip: "미토역 북쪽 EXCEL/남쪽 코노미야·이온 등 생활 상권을 둘러보세요." },
+  ];
+
+  // State
+  const state = {
+    station: DEFAULT_STATION,
+    metadata: null,
+    baseBuildings: [],
+    filteredBuildings: [],
+    selectedBuildingId: null,
+    selectedRoomId: null,
+    pickMode: false,
+    showRings: true,
+    showBadges: true,
+    activeView: "map",
+    mobileTab: "map",
+    filters: {
+      query: "",
+      minRent: "",
+      maxRent: "",
+      minArea: "",
+      walk: "",
+      minYear: "",
+      sort: "distance",
+      source: "ALL",
+      buildingType: "ALL",
+      layout: "ALL",
+      favOnly: false,
+    },
+    rentRangeInvalid: false,
+    activeRoute: null,
+    prepFilters: {
+      category: "ALL",
+      owner: "ALL",
+      onlyUndone: false,
+    },
+    collapsedPhases: {},
+    user: {
+      favorites: [],
+      propertyNotes: {},
+      customBuildings: [],
+      targetDate: "2027-04-01",
+      checkedTasks: {},
+      taskNotes: {},
+      customTasks: [],
+    },
+  };
+
+  let map = null;
+  let stationMarker = null;
+  let priceMarkers = [];
+  let routeBadgeMarker = null;
+  let routeRequestSeq = 0;
+  const routeCache = new Map();
+  let snappedGeomCache = new Map();
+  let cameraSyncLock = false;
+  let toastTimer = null;
+  let syncPushTimer = null;
+  let syncPollTimer = null;
+  let syncState = {
+    roomCode: "",
+    memberName: "남자친구",
+    lastUpdatedAt: "",
+    lastUpdatedBy: "",
+    connected: false,
+  };
+
+  // Helpers
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 2400);
+  }
+
+  function loadUserState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        state.user = {
+          favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+          propertyNotes: parsed.propertyNotes || {},
+          customBuildings: Array.isArray(parsed.customBuildings) ? parsed.customBuildings : [],
+          targetDate: parsed.targetDate || "2027-04-01",
+          checkedTasks: parsed.checkedTasks || {},
+          taskNotes: parsed.taskNotes || {},
+          customTasks: Array.isArray(parsed.customTasks) ? parsed.customTasks : [],
+        };
+      }
+    } catch (e) {
+      console.warn("로컬 저장소 불러오기 실패:", e);
+    }
+  }
+
+  function saveUserState(skipRemotePush = false) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.user));
+    } catch (e) {
+      console.warn("로컬 저장소 저장 실패:", e);
+    }
+    if (!skipRemotePush && syncState.roomCode && syncState.roomCode.length >= 6) {
+      scheduleSyncPush();
+    }
+  }
+
+  // Supabase 커플 실시간 공유 (SHA-256 해시 + x-room-key RLS)
+  function loadSyncMeta() {
+    try {
+      const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === "object") {
+          syncState.roomCode = typeof p.roomCode === "string" ? p.roomCode : "";
+          syncState.memberName = p.memberName === "여자친구" ? "여자친구" : "남자친구";
+          syncState.lastUpdatedAt = typeof p.lastUpdatedAt === "string" ? p.lastUpdatedAt : "";
+          syncState.lastUpdatedBy = typeof p.lastUpdatedBy === "string" ? p.lastUpdatedBy : "";
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function saveSyncMeta() {
+    try {
+      localStorage.setItem(
+        SYNC_STORAGE_KEY,
+        JSON.stringify({
+          roomCode: syncState.roomCode,
+          memberName: syncState.memberName,
+          lastUpdatedAt: syncState.lastUpdatedAt,
+          lastUpdatedBy: syncState.lastUpdatedBy,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  function sha256Fallback(ascii) {
+    const rrot = (v, amt) => (v >>> amt) | (v << (32 - amt));
+    const maxWord = Math.pow(2, 32);
+    let result = "";
+    const words = [];
+    const bitLen = ascii.length * 8;
+    const hash = [];
+    const k = [];
+    let primeCounter = 0;
+    const isComp = {};
+    for (let c = 2; primeCounter < 64; c++) {
+      if (!isComp[c]) {
+        for (let i = 0; i < 313; i += c) isComp[i] = c;
+        hash[primeCounter] = (Math.pow(c, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += "\x80";
+    while ((ascii.length % 64) - 56) ascii += "\x00";
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (bitLen / maxWord) | 0;
+    words[words.length] = bitLen;
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, (j += 16));
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const t1 =
+          hash[7] +
+          (rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25)) +
+          ((e & hash[5]) ^ (~e & hash[6])) +
+          k[i] +
+          (w[i] =
+            i < 16
+              ? w[i]
+              : (w[i - 16] +
+                  (rrot(w15, 7) ^ rrot(w15, 18) ^ (w15 >>> 3)) +
+                  w[i - 7] +
+                  (rrot(w2, 17) ^ rrot(w2, 19) ^ (w2 >>> 10))) |
+                0);
+        const t2 =
+          (rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22)) +
+          ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((t1 + t2) | 0);
+        hash[4] = (hash[4] + t1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? "0" : "") + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  async function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = new TextEncoder().encode(str);
+      const digest = await window.crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+    const utf8 = unescape(encodeURIComponent(str));
+    return sha256Fallback(utf8);
+  }
+
+  function formatSyncTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+  }
+
+  function updateSyncUI(msgText) {
+    const btn = document.getElementById("btn-open-sync");
+    const label = document.getElementById("sync-btn-label");
+    const statusBox = document.getElementById("sync-status-box");
+    const msgEl = document.getElementById("sync-msg");
+    const codeInput = document.getElementById("sync-room-code");
+    const memberSel = document.getElementById("sync-member-select");
+
+    const active = Boolean(syncState.roomCode && syncState.connected);
+    if (btn) btn.classList.toggle("is-connected", active);
+    if (label) label.textContent = active ? "공유 중" : "커플 공유";
+    if (codeInput && document.activeElement !== codeInput) codeInput.value = syncState.roomCode;
+    if (memberSel) memberSel.value = syncState.memberName;
+
+    if (statusBox) {
+      statusBox.classList.toggle("is-connected", active);
+      if (active) {
+        const t = formatSyncTime(syncState.lastUpdatedAt);
+        const by = syncState.lastUpdatedBy ? ` · 최근 수정: ${syncState.lastUpdatedBy}` : "";
+        statusBox.textContent = `연결됨${by}${t ? ` (${t})` : ""}`;
+      } else if (syncState.roomCode) {
+        statusBox.textContent = "연결 대기 중 (네트워크 확인 또는 재연결 필요)";
+      } else {
+        statusBox.textContent = "미연결 (현재 이 기기에만 저장 중)";
+      }
+    }
+    if (msgEl && typeof msgText === "string") msgEl.textContent = msgText;
+  }
+
+  function scheduleSyncPush() {
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(() => {
+      pushSharedBoard(true);
+    }, 600);
+  }
+
+  async function pushSharedBoard(silent = false) {
+    const code = (syncState.roomCode || "").trim();
+    if (code.length < 6) return false;
+    try {
+      const hash = await sha256Hex(code);
+      const nowIso = new Date().toISOString();
+      const resp = await fetch(`${SUPABASE_URL}/rest/v1/shared_boards?on_conflict=room_hash`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Content-Type": "application/json",
+          "x-room-key": code,
+          Prefer: "resolution=merge-duplicates,return=representation",
+        },
+        body: JSON.stringify({
+          room_hash: hash,
+          payload: state.user,
+          updated_by: syncState.memberName || "남자친구",
+          updated_at: nowIso,
+        }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const rows = await resp.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      syncState.connected = true;
+      syncState.lastUpdatedAt = (row && row.updated_at) || nowIso;
+      syncState.lastUpdatedBy = (row && row.updated_by) || syncState.memberName;
+      saveSyncMeta();
+      updateSyncUI(silent ? undefined : "현재 찜·메모·체크리스트를 클라우드에 저장했습니다.");
+      return true;
+    } catch (e) {
+      console.warn("공유 저장 실패:", e);
+      syncState.connected = false;
+      updateSyncUI(silent ? undefined : "클라우드 저장에 실패했습니다. 네트워크 상태를 확인해 주세요.");
+      return false;
+    }
+  }
+
+  async function pullSharedBoard(silent = false, uploadIfMissing = false) {
+    const code = (syncState.roomCode || "").trim();
+    if (code.length < 6) return false;
+    try {
+      const hash = await sha256Hex(code);
+      const url = `${SUPABASE_URL}/rest/v1/shared_boards?room_hash=eq.${hash}&select=payload,updated_by,updated_at`;
+      const resp = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "x-room-key": code,
+        },
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const rows = await resp.json();
+      if (!Array.isArray(rows) || rows.length === 0) {
+        if (uploadIfMissing) {
+          return await pushSharedBoard(silent);
+        }
+        syncState.connected = true;
+        updateSyncUI(silent ? undefined : "새 공유 공간입니다. 저장 버튼을 눌러 동기화를 시작하세요.");
+        return true;
+      }
+      const row = rows[0];
+      syncState.connected = true;
+      const serverTs = row.updated_at || "";
+      const isNewer = !syncState.lastUpdatedAt || new Date(serverTs).getTime() > new Date(syncState.lastUpdatedAt).getTime();
+      if (isNewer && row.payload && typeof row.payload === "object") {
+        const p = row.payload;
+        state.user = {
+          favorites: Array.isArray(p.favorites) ? p.favorites : [],
+          propertyNotes: p.propertyNotes || {},
+          customBuildings: Array.isArray(p.customBuildings) ? p.customBuildings : [],
+          targetDate: p.targetDate || "2027-04-01",
+          checkedTasks: p.checkedTasks || {},
+          taskNotes: p.taskNotes || {},
+          customTasks: Array.isArray(p.customTasks) ? p.customTasks : [],
+        };
+        saveUserState(true);
+        syncState.lastUpdatedAt = serverTs;
+        syncState.lastUpdatedBy = row.updated_by || "";
+        saveSyncMeta();
+        applyFilters();
+        renderPrepChecklist();
+        if (state.selectedBuildingId) {
+          renderDetailPanel(state.selectedBuildingId, state.selectedRoomId);
+        }
+        if (!silent) showToast("최신 커플 공유 데이터를 불러왔습니다.");
+        updateSyncUI(silent ? undefined : "최신 공유 데이터를 반영했습니다.");
+      } else {
+        syncState.lastUpdatedAt = serverTs;
+        syncState.lastUpdatedBy = row.updated_by || syncState.lastUpdatedBy;
+        saveSyncMeta();
+        updateSyncUI(silent ? undefined : "이미 최신 상태입니다.");
+      }
+      return true;
+    } catch (e) {
+      console.warn("공유 불러오기 실패:", e);
+      syncState.connected = false;
+      updateSyncUI(silent ? undefined : "공유 데이터를 불러오지 못했습니다. 연결 상태를 확인해 주세요.");
+      return false;
+    }
+  }
+
+  function startSyncPolling() {
+    clearInterval(syncPollTimer);
+    if (!syncState.roomCode || syncState.roomCode.length < 6) return;
+    syncPollTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && syncState.roomCode) {
+        pullSharedBoard(true, false);
+      }
+    }, 10000);
+  }
+
+  function consumeInviteHash() {
+    const h = window.location.hash || "";
+    const m = h.match(/^#code=(.+)$/);
+    if (!m) return false;
+    try {
+      const code = decodeURIComponent(m[1]).trim();
+      if (code.length >= 6) {
+        syncState.roomCode = code;
+        syncState.lastUpdatedAt = "";
+        saveSyncMeta();
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        return true;
+      }
+    } catch {
+      // ignore invalid hash
+    }
+    return false;
+  }
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dp = toRad(lat2 - lat1);
+    const dl = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dp / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dl / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function meterOffsetToLngLat(lng, lat, dxMeters, dyMeters) {
+    const dLat = dyMeters / 111320;
+    const dLng = dxMeters / (111320 * Math.cos((lat * Math.PI) / 180));
+    return [lng + dLng, lat + dLat];
+  }
+
+  function createRectPolygon(lng, lat, halfW = 10, halfH = 8) {
+    const c1 = meterOffsetToLngLat(lng, lat, -halfW, -halfH);
+    const c2 = meterOffsetToLngLat(lng, lat, halfW, -halfH);
+    const c3 = meterOffsetToLngLat(lng, lat, halfW, halfH);
+    const c4 = meterOffsetToLngLat(lng, lat, -halfW, halfH);
+    return {
+      type: "Polygon",
+      coordinates: [[c1, c2, c3, c4, c1]],
+    };
+  }
+
+  function createCirclePolygon(lng, lat, radiusM, steps = 64) {
+    const coords = [];
+    for (let i = 0; i <= steps; i++) {
+      const ang = (i / steps) * Math.PI * 2;
+      coords.push(
+        meterOffsetToLngLat(lng, lat, Math.cos(ang) * radiusM, Math.sin(ang) * radiusM)
+      );
+    }
+    return { type: "LineString", coordinates: coords };
+  }
+
+  // Geometry snap helpers (point in polygon & distance in meters)
+  function pointInRing(pt, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const intersect =
+        yi > pt[1] !== yj > pt[1] &&
+        pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi + 1e-12) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function distToSegmentMeters(lng, lat, a, b) {
+    const scaleX = 111320 * Math.cos((lat * Math.PI) / 180);
+    const scaleY = 111320;
+    const px = 0, py = 0;
+    const ax = (a[0] - lng) * scaleX, ay = (a[1] - lat) * scaleY;
+    const bx = (b[0] - lng) * scaleX, by = (b[1] - lat) * scaleY;
+    const dx = bx - ax, dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    let t = lenSq === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const cx = ax + t * dx, cy = ay + t * dy;
+    return Math.hypot(cx, cy);
+  }
+
+  function polygonSpanMeters(outerRing, refLat) {
+    let minLng = Infinity, maxLng = -Infinity;
+    let minLat = Infinity, maxLat = -Infinity;
+    for (const pt of outerRing) {
+      if (pt[0] < minLng) minLng = pt[0];
+      if (pt[0] > maxLng) maxLng = pt[0];
+      if (pt[1] < minLat) minLat = pt[1];
+      if (pt[1] > maxLat) maxLat = pt[1];
+    }
+    const widthM = (maxLng - minLng) * 111320 * Math.cos((refLat * Math.PI) / 180);
+    const heightM = (maxLat - minLat) * 111320;
+    return Math.max(widthM, heightM);
+  }
+
+  function distanceToRingMeters(lng, lat, outerRing) {
+    if (!outerRing || outerRing.length < 3) return Infinity;
+    if (pointInRing([lng, lat], outerRing)) return 0;
+    let best = Infinity;
+    for (let i = 0; i < outerRing.length - 1; i++) {
+      const d = distToSegmentMeters(lng, lat, outerRing[i], outerRing[i + 1]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  // MultiPolygon으로 묶인 벡터 타일에서 매물 좌표와 일치하는 단일 건물 Polygon 1개만 추출
+  function extractSingleBuildingPolygon(lng, lat, geom, maxDistM = 6, maxSpanM = 45) {
+    if (!geom) return null;
+    const polys =
+      geom.type === "Polygon"
+        ? [geom.coordinates]
+        : geom.type === "MultiPolygon"
+        ? geom.coordinates
+        : [];
+    let best = null;
+    for (const poly of polys) {
+      const outer = poly && poly[0];
+      if (!outer || outer.length < 3) continue;
+      if (polygonSpanMeters(outer, lat) > maxSpanM) continue;
+      const d = distanceToRingMeters(lng, lat, outer);
+      if (d <= maxDistM && (!best || d < best.dist)) {
+        best = {
+          geometry: { type: "Polygon", coordinates: poly },
+          dist: d,
+        };
+        if (d === 0) break;
+      }
+    }
+    return best;
+  }
+
+  function getAllBuildings() {
+    return [...state.baseBuildings, ...state.user.customBuildings];
+  }
+
+  function describeLayout(code) {
+    if (!code) return "";
+    const norm = String(code).trim().toUpperCase();
+    const mapDesc = {
+      "1R": "원룸",
+      "1K": "방1+주방",
+      "1DK": "방1+식당·주방",
+      "1LDK": "방1+거실·주방",
+      "1SLDK": "방1+다용도실+거실·주방",
+      "2K": "방2+주방",
+      "2DK": "방2+식당·주방",
+      "2LDK": "방2+거실·주방",
+      "2SLDK": "방2+다용도실+거실·주방",
+      "3K": "방3+주방",
+      "3DK": "방3+식당·주방",
+      "3LDK": "방3+거실·주방",
+      "3SLDK": "방3+다용도실+거실·주방",
+      "4LDK": "방4+거실·주방",
+    };
+    if (mapDesc[norm]) return mapDesc[norm];
+    const m = norm.match(/^(\d+)(S?)(L?)(D?)(K?)$/);
+    if (!m) return "";
+    const [, num, s, l, d, k] = m;
+    const parts = [`방${num}`];
+    if (s) parts.push("다용도실");
+    if (l) parts.push("거실·주방");
+    else if (d && k) parts.push("식당·주방");
+    else if (k) parts.push("주방");
+    return parts.join("+");
+  }
+
+  function formatLayoutLabel(code) {
+    if (!code) return "간도리 미상";
+    const desc = describeLayout(code);
+    return desc ? `${code} (${desc})` : String(code);
+  }
+
+  function matchesLayoutCode(code, layoutFilter) {
+    if (layoutFilter === "ALL") return true;
+    const norm = String(code || "").trim().toUpperCase();
+    if (!norm) return false;
+    if (layoutFilter === "1LDK") return norm === "1LDK" || norm === "1SLDK";
+    if (layoutFilter === "2DK") return norm === "2DK" || norm === "2K";
+    if (layoutFilter === "2LDK") return norm === "2LDK" || norm === "2SLDK";
+    if (layoutFilter === "3DK+") return /^[3-9]|^\d{2}/.test(norm);
+    return norm === layoutFilter;
+  }
+
+  const REF_YEAR = 2026;
+
+  function parseBuiltYear(builtDate) {
+    if (!builtDate) return null;
+    const s = String(builtDate).trim();
+    const mYear = s.match(/(\d{4})\s*年/);
+    if (mYear) return parseInt(mYear[1], 10);
+    if (s.includes("新築")) return REF_YEAR;
+    const mAge = s.match(/築\s*(\d+)\s*年/);
+    if (mAge) return REF_YEAR - parseInt(mAge[1], 10);
+    return null;
+  }
+
+  function formatBuiltYearLabel(builtDate, shortMode = false) {
+    if (!builtDate) return "";
+    const s = String(builtDate).trim();
+    const y = parseBuiltYear(s);
+    if (y === null) return s;
+    if (s.includes("新築")) return shortMode ? "신축" : `${REF_YEAR}년 (신축)`;
+    if (/築\s*\d+\s*年/.test(s)) return shortMode ? `약 ${y}년` : `약 ${y}년 (${s})`;
+    return `${y}년`;
+  }
+
+  function roomMatchesFilters(room, building, filters, minRent, maxRent, minArea, maxWalk, minYear) {
+    const srcLabel = room.source_label || "향릉주판";
+    if (filters.source !== "ALL" && srcLabel !== filters.source) return false;
+    const bType = room.building_type || building.building_type || "아파토";
+    if (filters.buildingType !== "ALL" && bType !== filters.buildingType) return false;
+    const rent = room.rent_man ?? building.min_rent_man;
+    if (minRent !== null && (rent === null || rent === undefined || rent < minRent)) return false;
+    if (maxRent !== null && (rent === null || rent === undefined || rent > maxRent)) return false;
+    const area = room.area_sqm ?? building.max_area_sqm;
+    if (minArea !== null && (area === null || area === undefined || area < minArea)) return false;
+    const walk = room.walk_minutes ?? building.walk_minutes;
+    if (maxWalk !== null && (walk === null || walk === undefined || walk > maxWalk)) return false;
+    if (minYear !== null) {
+      const builtYear = parseBuiltYear(room.built_date || building.built_date);
+      if (builtYear === null || builtYear < minYear) return false;
+    }
+    if (filters.layout !== "ALL") {
+      const code = room.layout || "";
+      if (!matchesLayoutCode(code, filters.layout)) return false;
+    }
+    return true;
+  }
+
+  function applyFilters() {
+    const q = state.filters.query.trim().toLowerCase();
+    const minRent = state.filters.minRent ? parseFloat(state.filters.minRent) : null;
+    const maxRent = state.filters.maxRent ? parseFloat(state.filters.maxRent) : null;
+    const minArea = state.filters.minArea ? parseFloat(state.filters.minArea) : null;
+    const maxWalk = state.filters.walk ? parseInt(state.filters.walk, 10) : null;
+    const minYear = state.filters.minYear ? parseInt(state.filters.minYear, 10) : null;
+    const favSet = new Set(state.user.favorites);
+
+    if (minRent !== null && maxRent !== null && minRent > maxRent) {
+      state.rentRangeInvalid = true;
+      state.filteredBuildings = [];
+      renderPropertyList();
+      updateMapBuildings();
+      return;
+    }
+    state.rentRangeInvalid = false;
+
+    let list = getAllBuildings()
+      .map((b) => {
+        if (state.filters.favOnly && !favSet.has(b.building_id)) return null;
+        if (q) {
+          const hay = `${b.building_name} ${b.address} ${(b.layouts || []).join(" ")} ${(b.layouts || []).map(describeLayout).join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return null;
+        }
+        const rooms = b.rooms && b.rooms.length ? b.rooms : [b];
+        const matchedRooms = rooms.filter((r) =>
+          roomMatchesFilters(r, b, state.filters, minRent, maxRent, minArea, maxWalk, minYear)
+        );
+        if (matchedRooms.length === 0) return null;
+        return {
+          ...b,
+          matched_rooms: matchedRooms,
+          matched_room_count: matchedRooms.length,
+        };
+      })
+      .filter(Boolean);
+
+    switch (state.filters.sort) {
+      case "built_desc":
+        list.sort((a, b) => (parseBuiltYear(b.built_date) ?? 0) - (parseBuiltYear(a.built_date) ?? 0));
+        break;
+      case "rent_asc":
+        list.sort((a, b) => (a.min_rent_man ?? 999) - (b.min_rent_man ?? 999));
+        break;
+      case "rent_desc":
+        list.sort((a, b) => (b.min_rent_man ?? 0) - (a.min_rent_man ?? 0));
+        break;
+      case "area_desc":
+        list.sort((a, b) => (b.max_area_sqm ?? 0) - (a.max_area_sqm ?? 0));
+        break;
+      default:
+        list.sort((a, b) => (a.distance_to_mito_m ?? 99999) - (b.distance_to_mito_m ?? 99999));
+        break;
+    }
+
+    state.filteredBuildings = list;
+    renderPropertyList();
+    updateMapBuildings();
+  }
+
+  function formatMan(val) {
+    if (val === null || val === undefined || Number.isNaN(Number(val))) return "문의";
+    const num = Number(val);
+    return `${Number.isInteger(num) ? num : num.toFixed(1)}만엔`;
+  }
+
+  function formatRentRange(b) {
+    if (b.min_rent_man === b.max_rent_man) return formatMan(b.min_rent_man);
+    return `${formatMan(b.min_rent_man)} ~ ${formatMan(b.max_rent_man)}`;
+  }
+
+  function formatYen(yen) {
+    if (!yen) return "없음";
+    return `${Number(yen).toLocaleString("ko-KR")}엔`;
+  }
+
+  function renderPropertyList() {
+    const listEl = document.getElementById("property-list");
+    const summaryEl = document.getElementById("property-summary");
+    if (!listEl || !summaryEl) return;
+
+    const totalRooms = state.filteredBuildings.reduce(
+      (acc, b) => acc + (b.matched_room_count ?? b.room_count ?? 1),
+      0
+    );
+    summaryEl.textContent = `건물 ${state.filteredBuildings.length}곳 (조건 일치 ${totalRooms}건)`;
+
+    if (state.rentRangeInvalid) {
+      listEl.innerHTML = `<div class="empty-state"><strong>최소 월세가 최대 월세보다 크게 설정되었습니다.</strong><br/>월세 범위를 다시 조정하거나 초기화를 눌러주세요.</div>`;
+      return;
+    }
+
+    if (state.filteredBuildings.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">조건에 맞는 매물이 없습니다.<br/>필터를 조정하거나 상단의 <strong>+ 매물 추가</strong>로 등록해 보세요.</div>`;
+      return;
+    }
+
+    const favSet = new Set(state.user.favorites);
+    listEl.innerHTML = state.filteredBuildings
+      .map((b) => {
+        const isFav = favSet.has(b.building_id);
+        const isSelected = state.selectedBuildingId === b.building_id;
+        const mRooms = b.matched_rooms && b.matched_rooms.length ? b.matched_rooms : null;
+        const leadLayouts = mRooms
+          ? [...new Set(mRooms.map((r) => r.layout).filter(Boolean))]
+          : b.layouts || [];
+        const layoutStr = leadLayouts.length
+          ? leadLayouts.length === 1
+            ? formatLayoutLabel(leadLayouts[0])
+            : `${leadLayouts.slice(0, 2).join("·")} (${leadLayouts.slice(0, 2).map(describeLayout).filter(Boolean).join(", ")})`
+          : "간도리 미상";
+        const areas = mRooms
+          ? mRooms.map((r) => r.area_sqm).filter((v) => v !== null && v !== undefined)
+          : [b.min_area_sqm, b.max_area_sqm].filter((v) => v !== null && v !== undefined);
+        const minA = areas.length ? Math.min(...areas) : null;
+        const maxA = areas.length ? Math.max(...areas) : null;
+        const toPyeong = (sqm) => (Number(sqm) / 3.3058).toFixed(1);
+        const areaStr = minA !== null
+          ? minA === maxA
+            ? `${minA}㎡ (${toPyeong(minA)}평)`
+            : `${minA}~${maxA}㎡ (약 ${toPyeong(minA)}~${toPyeong(maxA)}평)`
+          : "";
+        const walkStr = b.walk_minutes
+          ? `도보 ${b.walk_minutes}분`
+          : (b.access && b.access.includes("バス"))
+          ? `버스/직선 ${Math.round(b.distance_to_mito_m || 0)}m`
+          : `직선 ${Math.round(b.distance_to_mito_m || 0)}m`;
+        const tags = (b.amenity_tags || []).filter((t) => t !== "SUUMO" && t !== "맨션" && t !== "단독주택").slice(0, 2);
+        const displayRoomCount = b.matched_room_count ?? b.room_count ?? 1;
+        const srcList = b.is_custom
+          ? []
+          : (b.sources && b.sources.length ? b.sources : ["향릉주판"]);
+        const bTypes = b.is_custom
+          ? []
+          : (b.building_types && b.building_types.length ? b.building_types : (b.building_type ? [b.building_type] : []));
+
+        return `
+          <article class="property-card ${isSelected ? "is-selected" : ""}" role="listitem" data-building-id="${escapeHtml(b.building_id)}">
+            <div class="card-top">
+              <h3 class="card-title">${escapeHtml(b.building_name)}</h3>
+              <button type="button" class="fav-btn ${isFav ? "is-fav" : ""}" data-fav-id="${escapeHtml(b.building_id)}" aria-label="${isFav ? "찜 해제" : "찜하기"}">
+                ${isFav ? "★" : "☆"}
+              </button>
+            </div>
+            <div class="card-price">
+              <span class="price-main">${escapeHtml(formatRentRange(b))}</span>
+              <span class="price-sub">${b.structure ? escapeHtml(b.structure) : `${b.estimated_floors || 2}층 추정`}</span>
+            </div>
+            <div class="card-info">
+              <span>${escapeHtml(layoutStr)}</span>
+            </div>
+            <div class="card-info" style="margin-top:2px;">
+              ${areaStr ? `<span>${escapeHtml(areaStr)}</span>` : ""}
+              <span>${areaStr ? "· " : ""}${escapeHtml(walkStr)}</span>
+              ${b.built_date ? `<span>· ${escapeHtml(formatBuiltYearLabel(b.built_date, true))}</span>` : ""}
+            </div>
+            <div class="card-tags">
+              ${b.is_custom ? `<span class="mini-badge mini-badge-custom">직접 추가</span>` : ""}
+              ${srcList.map((s) => `<span class="mini-badge ${s === "SUUMO" ? "mini-badge-suumo" : "mini-badge-koryo"}">${escapeHtml(s)}</span>`).join("")}
+              ${bTypes.map((bt) => `<span class="mini-badge mini-badge-type">${escapeHtml(bt)}</span>`).join("")}
+              ${displayRoomCount > 1 ? `<span class="mini-badge mini-badge-room">호실 ${displayRoomCount}개</span>` : ""}
+              ${tags.map((t) => `<span class="mini-badge">${escapeHtml(t)}</span>`).join("")}
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  function toggleFavorite(buildingId) {
+    const idx = state.user.favorites.indexOf(buildingId);
+    if (idx === -1) {
+      state.user.favorites.push(buildingId);
+      showToast("찜 목록에 추가했습니다.");
+    } else {
+      state.user.favorites.splice(idx, 1);
+      showToast("찜 목록에서 해제했습니다.");
+    }
+    saveUserState();
+    applyFilters();
+    if (state.selectedBuildingId === buildingId) {
+      renderDetailPanel(buildingId, state.selectedRoomId);
+    }
+  }
+
+  function selectBuilding(buildingId, flyToBuilding = true) {
+    const b = getAllBuildings().find((x) => x.building_id === buildingId);
+    if (!b) return;
+    state.selectedBuildingId = buildingId;
+    state.selectedRoomId = b.rooms && b.rooms.length ? b.rooms[0].id : null;
+    state.activeRoute = { status: "loading", buildingId };
+
+    if (window.innerWidth < 960 && state.mobileTab === "list") {
+      setMobileTab("map");
+    }
+
+    renderPropertyList();
+    updateMapBuildings();
+    renderDetailPanel(buildingId, state.selectedRoomId);
+
+    if (flyToBuilding && map) {
+      map.flyTo({
+        center: [b.lng, b.lat],
+        zoom: Math.max(map.getZoom(), 16.0),
+        pitch: Math.max(map.getPitch(), 50),
+        duration: 750,
+      });
+    }
+
+    const seq = ++routeRequestSeq;
+    fetchWalkRoute(b).then((route) => {
+      if (seq !== routeRequestSeq || state.selectedBuildingId !== b.building_id) return;
+      state.activeRoute = { ...route, status: "ready", buildingId: b.building_id };
+      renderWalkRouteOnMap(state.activeRoute);
+      updateDetailWalkRouteCard(b);
+    });
+  }
+
+  function closeDetailPanel() {
+    routeRequestSeq++;
+    state.selectedBuildingId = null;
+    state.selectedRoomId = null;
+    clearWalkRoute();
+    const panel = document.getElementById("detail-panel");
+    if (panel) panel.hidden = true;
+    renderPropertyList();
+    updateMapBuildings();
+  }
+
+  function formatRouteDistance(meters) {
+    if (!meters && meters !== 0) return "";
+    if (meters >= 1000) return `${(meters / 1000).toFixed(2)}km`;
+    return `${Math.round(meters)}m`;
+  }
+
+  function buildWalkRouteCardHtml(b) {
+    const r = state.activeRoute;
+    const walkDirUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${b.lat},${b.lng}`)}&destination=${encodeURIComponent(`${state.station.lat},${state.station.lng}`)}&travelmode=walking`;
+    const siteWalk = b.walk_minutes ? ` · 사이트 표기 도보 ${b.walk_minutes}분` : "";
+
+    if (!r || r.buildingId !== b.building_id || r.status === "loading") {
+      return `
+        <div class="walk-route-top">
+          <span class="walk-route-title">🚶 집 → 미토역 도보 경로 계산 중...</span>
+          <span class="walk-route-sub">${escapeHtml(siteWalk.replace(/^ · /, ""))}</span>
+        </div>
+      `;
+    }
+
+    const distText = formatRouteDistance(r.distance_m);
+    const basisText = r.isFallback ? "대략 추정 경로 (직선거리 × 1.25)" : "실제 도보 경로 기준";
+    return `
+      <div class="walk-route-top">
+        <span class="walk-route-title">🚶 집 → 미토역 도보 약 ${r.duration_min}분 (${escapeHtml(distText)})</span>
+        <span class="walk-route-sub">${escapeHtml(basisText)}${escapeHtml(siteWalk)}</span>
+      </div>
+      <div class="walk-route-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-fit-walk-route">경로 전체 보기</button>
+        <a href="${escapeHtml(walkDirUrl)}" target="_blank" rel="noopener" class="btn btn-station btn-sm">구글 도보 길찾기 ↗</a>
+      </div>
+    `;
+  }
+
+  function updateDetailWalkRouteCard(b) {
+    const card = document.getElementById("detail-walk-route");
+    if (!card || !b) return;
+    card.innerHTML = buildWalkRouteCardHtml(b);
+    document.getElementById("btn-fit-walk-route")?.addEventListener("click", () => {
+      fitMapToActiveRoute();
+    });
+  }
+
+  async function fetchWalkRoute(building) {
+    const cacheKey = `${building.building_id}:${building.lat.toFixed(5)},${building.lng.toFixed(5)}`;
+    if (routeCache.has(cacheKey)) {
+      return routeCache.get(cacheKey);
+    }
+
+    const fallbackRoute = () => {
+      const direct = haversineMeters(building.lat, building.lng, state.station.lat, state.station.lng);
+      const estDist = Math.round(direct * 1.25);
+      const estMin = Math.max(1, Math.ceil(estDist / 80));
+      return {
+        distance_m: estDist,
+        duration_min: estMin,
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [building.lng, building.lat],
+            [state.station.lng, state.station.lat],
+          ],
+        },
+        isFallback: true,
+      };
+    };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const url = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${building.lng},${building.lat};${state.station.lng},${state.station.lat}?overview=full&geometries=geojson`;
+      const resp = await fetch(url, { signal: controller.signal });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const route = data && data.routes && data.routes[0];
+      if (!route || !route.geometry || !Array.isArray(route.geometry.coordinates)) {
+        throw new Error("Invalid route response");
+      }
+      const result = {
+        distance_m: Math.round(route.distance),
+        duration_min: Math.max(1, Math.round(route.duration / 60)),
+        geometry: route.geometry,
+        isFallback: false,
+      };
+      routeCache.set(cacheKey, result);
+      return result;
+    } catch {
+      const fb = fallbackRoute();
+      routeCache.set(cacheKey, fb);
+      return fb;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function renderWalkRouteOnMap(route) {
+    if (!map || !map.getSource("walk-route") || !route || !route.geometry) return;
+    map.getSource("walk-route").setData({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: { isFallback: !!route.isFallback },
+          geometry: route.geometry,
+        },
+      ],
+    });
+
+    if (routeBadgeMarker) {
+      routeBadgeMarker.remove();
+      routeBadgeMarker = null;
+    }
+    const coords = route.geometry.coordinates || [];
+    if (coords.length >= 2) {
+      const mid =
+        coords.length === 2
+          ? [(coords[0][0] + coords[1][0]) / 2, (coords[0][1] + coords[1][1]) / 2]
+          : coords[Math.floor(coords.length / 2)];
+      const el = document.createElement("div");
+      el.className = "route-badge-marker";
+      const distText = formatRouteDistance(route.distance_m);
+      el.textContent = route.isFallback
+        ? `🚶 약 ${route.duration_min}분 (추정)`
+        : `🚶 약 ${route.duration_min}분 · ${distText}`;
+      routeBadgeMarker = new maplibregl.Marker({ element: el, anchor: "center" })
+        .setLngLat(mid)
+        .addTo(map);
+    }
+  }
+
+  function clearWalkRoute() {
+    state.activeRoute = null;
+    if (map && map.getSource("walk-route")) {
+      map.getSource("walk-route").setData({
+        type: "FeatureCollection",
+        features: [],
+      });
+    }
+    if (routeBadgeMarker) {
+      routeBadgeMarker.remove();
+      routeBadgeMarker = null;
+    }
+  }
+
+  function fitMapToActiveRoute() {
+    if (!map || !state.activeRoute || !state.activeRoute.geometry) return;
+    const coords = state.activeRoute.geometry.coordinates || [];
+    if (!coords.length) return;
+    const bounds = new maplibregl.LngLatBounds(coords[0], coords[0]);
+    for (const c of coords) bounds.extend(c);
+    map.fitBounds(bounds, {
+      padding:
+        window.innerWidth < 960
+          ? { top: 80, left: 40, right: 40, bottom: 320 }
+          : { top: 80, left: 400, right: 270, bottom: 90 },
+      pitch: 46,
+      duration: 750,
+    });
+  }
+
+  function renderDetailPanel(buildingId, roomId) {
+    const panel = document.getElementById("detail-panel");
+    const content = document.getElementById("detail-content");
+    if (!panel || !content) return;
+
+    const b = getAllBuildings().find((x) => x.building_id === buildingId);
+    if (!b) {
+      panel.hidden = true;
+      return;
+    }
+    const rooms = b.rooms && b.rooms.length ? b.rooms : [b];
+    const room = rooms.find((r) => r.id === roomId) || rooms[0];
+    const isFav = state.user.favorites.includes(b.building_id);
+    const note = state.user.propertyNotes[b.building_id] || "";
+    const areaSqm = room.area_sqm ?? b.min_area_sqm;
+    const pyeong = areaSqm ? (Number(areaSqm) / 3.3058).toFixed(1) : "";
+    const googleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.lat},${b.lng}`)}`;
+    const imgUrl = room.image_url || b.image_url || "";
+
+    content.innerHTML = `
+      <div class="detail-hero">
+        ${
+          imgUrl
+            ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(b.building_name)} 외관" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+               <div class="hero-placeholder" style="display:none;"><span style="font-size:28px;">🏢</span><span>대표 이미지를 불러올 수 없습니다</span></div>`
+            : `<div class="hero-placeholder"><span style="font-size:28px;">🏢</span><span>${b.is_custom ? "직접 추가한 매물" : "등록된 이미지 없음"}</span></div>`
+        }
+        <button type="button" class="hero-fav ${isFav ? "is-fav" : ""}" id="detail-fav-btn" aria-label="찜 토글">${isFav ? "★" : "☆"}</button>
+        <button type="button" class="hero-close" id="detail-close-btn" aria-label="상세 닫기">✕</button>
+      </div>
+      <div class="detail-body">
+        <div>
+          <h3 class="detail-title">${escapeHtml(b.building_name)}${room.room_number ? ` ${escapeHtml(room.room_number)}호` : ""}</h3>
+          <p class="detail-addr">${escapeHtml(b.address || `${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}`)}</p>
+        </div>
+
+        ${
+          rooms.length > 1
+            ? `<div class="room-tabs" role="tablist" aria-label="호실 선택">
+                ${rooms
+                  .map((r) => {
+                    const srcPrefix = rooms.some((x) => x.source !== rooms[0].source)
+                      ? `[${r.source === "suumo" ? "SUUMO" : "향릉"}] `
+                      : "";
+                    return `<button type="button" class="room-tab ${r.id === room.id ? "is-active" : ""}" data-room-id="${escapeHtml(r.id)}">${escapeHtml(srcPrefix)}${escapeHtml(r.room_number ? `${r.room_number}` : r.layout)} · ${escapeHtml(r.layout || "")} (${escapeHtml(formatMan(r.rent_man))})</button>`;
+                  })
+                  .join("")}
+               </div>`
+            : ""
+        }
+
+        <div class="price-highlight">
+          <strong>${escapeHtml(formatMan(room.rent_man ?? b.min_rent_man))}</strong>
+          <span>관리비 ${escapeHtml(formatYen(room.management_fee_yen))} · 총 ${escapeHtml(formatYen(room.total_monthly_yen || Math.round((b.min_rent_man || 0) * 10000)))}</span>
+        </div>
+
+        <div class="walk-route-card" id="detail-walk-route">
+          ${buildWalkRouteCardHtml(b)}
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-item">
+            <span class="spec-label">방 구조(간도리) / 면적</span>
+            <span class="spec-value">${escapeHtml(room.layout ? formatLayoutLabel(room.layout) : (b.layouts || []).map(formatLayoutLabel).join(", ") || "미상")}${areaSqm ? `<br/>${escapeHtml(areaSqm)}㎡ (${pyeong}평)` : ""}</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">교통 / 거리</span>
+            <span class="spec-value">${room.walk_minutes ? `도보 ${room.walk_minutes}분` : `직선 ${Math.round(b.distance_to_mito_m || 0)}m`}${room.access ? `<br/><span style="font-size:10.5px;font-weight:400;color:#475569;">${escapeHtml(room.access.split(" / ")[0])}</span>` : ""}</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">시키킨 / 레이킨</span>
+            <span class="spec-value">${escapeHtml(room.deposit || "−")} / ${escapeHtml(room.key_money || "−")}</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">주차장</span>
+            <span class="spec-value">${escapeHtml(room.parking || "−")}</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">구조 / 추정 높이</span>
+            <span class="spec-value">${escapeHtml(room.structure || b.structure || `${b.estimated_floors || 2}층`)} (${b.estimated_height_m || 9}m)</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">준공 / 향 / 입주</span>
+            <span class="spec-value">${escapeHtml(formatBuiltYearLabel(room.built_date || b.built_date) || "−")} · ${escapeHtml(room.direction || "−")}</span>
+          </div>
+        </div>
+
+        ${
+          room.move_in
+            ? `<div class="muted" style="font-size:12px;">입주 가능 시기: <strong>${escapeHtml(room.move_in)}</strong></div>`
+            : ""
+        }
+
+        ${
+          (room.amenity_tags || b.amenity_tags || []).length
+            ? `<div class="card-tags">${(room.amenity_tags || b.amenity_tags).map((t) => `<span class="mini-badge">${escapeHtml(t)}</span>`).join("")}</div>`
+            : ""
+        }
+
+        <div class="detail-actions">
+          ${
+            room.url || b.url
+              ? `<a href="${escapeHtml(room.url || b.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${escapeHtml(room.source_label || "공식")} 상세보기 ↗</a>`
+              : `<span class="btn btn-outline btn-sm" style="opacity:.6;cursor:default;">공식 링크 없음</span>`
+          }
+          <a href="${escapeHtml(googleMapUrl)}" target="_blank" rel="noopener" class="btn btn-station btn-sm">구글 지도 보기 ↗</a>
+        </div>
+
+        <div class="note-box">
+          <label for="detail-note-input">내 메모 (자동 저장)</label>
+          <textarea id="detail-note-input" class="textarea" rows="2" placeholder="예: 배우자랑 내견 후보, 남쪽 출구라 조용함">${escapeHtml(note)}</textarea>
+        </div>
+
+        ${
+          b.is_custom
+            ? `<button type="button" class="btn btn-danger-outline btn-sm" id="detail-delete-custom">직접 추가한 매물 삭제</button>`
+            : ""
+        }
+      </div>
+    `;
+
+    panel.hidden = false;
+
+    document.getElementById("detail-close-btn")?.addEventListener("click", closeDetailPanel);
+    document.getElementById("detail-fav-btn")?.addEventListener("click", () => toggleFavorite(b.building_id));
+    document.getElementById("btn-fit-walk-route")?.addEventListener("click", () => fitMapToActiveRoute());
+    document.getElementById("detail-note-input")?.addEventListener("input", (e) => {
+      state.user.propertyNotes[b.building_id] = e.target.value;
+      saveUserState();
+    });
+    document.getElementById("detail-delete-custom")?.addEventListener("click", () => {
+      state.user.customBuildings = state.user.customBuildings.filter((x) => x.building_id !== b.building_id);
+      state.user.favorites = state.user.favorites.filter((id) => id !== b.building_id);
+      delete state.user.propertyNotes[b.building_id];
+      saveUserState();
+      closeDetailPanel();
+      applyFilters();
+      showToast("추가한 매물을 삭제했습니다.");
+    });
+
+    content.querySelectorAll(".room-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedRoomId = btn.dataset.roomId;
+        renderDetailPanel(b.building_id, state.selectedRoomId);
+      });
+    });
+  }
+
+  // 3D Map Setup
+  function buildStationGeoJSON() {
+    const s = state.station;
+    return {
+      type: "FeatureCollection",
+      features: [
+        // JR 미토역 중앙 플랫폼/본체
+        {
+          type: "Feature",
+          properties: { name: "JR 미토역 본관", height: 18, color: "#1d4ed8" },
+          geometry: createRectPolygon(s.lng, s.lat, 115, 24),
+        },
+        // 북쪽 EXCEL 본관 영역
+        {
+          type: "Feature",
+          properties: { name: "EXCEL 북관", height: 28, color: "#1e40af" },
+          geometry: createRectPolygon(s.lng - 0.0005, s.lat + 0.00045, 72, 18),
+        },
+        // 남쪽 EXCEL 남관 영역
+        {
+          type: "Feature",
+          properties: { name: "EXCEL 남관", height: 26, color: "#2563eb" },
+          geometry: createRectPolygon(s.lng + 0.0002, s.lat - 0.00042, 56, 17),
+        },
+      ],
+    };
+  }
+
+  function buildWalkRingsGeoJSON() {
+    const s = state.station;
+    const rings = [
+      { dist: 400, label: "도보 5분 (400m)" },
+      { dist: 800, label: "도보 10분 (800m)" },
+      { dist: 1200, label: "도보 15분 (1.2km)" },
+    ];
+    const features = [];
+    for (const r of rings) {
+      features.push({
+        type: "Feature",
+        properties: { dist: r.dist, label: r.label },
+        geometry: createCirclePolygon(s.lng, s.lat, r.dist, 72),
+      });
+      const labelPos = meterOffsetToLngLat(s.lng, s.lat, 0, -r.dist);
+      features.push({
+        type: "Feature",
+        properties: { label: r.label, isLabel: true },
+        geometry: { type: "Point", coordinates: labelPos },
+      });
+    }
+    return { type: "FeatureCollection", features };
+  }
+
+  function buildPropertyFeatures() {
+    const favSet = new Set(state.user.favorites);
+    const features = [];
+    for (const b of state.filteredBuildings) {
+      const isFav = favSet.has(b.building_id);
+      const isSelected = state.selectedBuildingId === b.building_id;
+      // 찜하거나 현재 선택 중인 매물만 단일 3D 강조 레이어에 표시
+      if (!isFav && !isSelected) continue;
+
+      const cached = snappedGeomCache.get(b.building_id);
+      const baseTileH = cached && cached.tileHeight ? Number(cached.tileHeight) : 0;
+      const estH = b.estimated_height_m || Math.max(7.5, (b.estimated_floors || 2) * 3.3);
+      const baseH = Math.max(baseTileH, estH);
+
+      let status = "fav";
+      let height = baseH + 1.5;
+      if (isFav && isSelected) {
+        status = "fav_selected";
+        height = baseH + 3.0;
+      } else if (isSelected) {
+        status = "selected";
+        height = baseH + 3.0;
+      }
+
+      const geom = cached && cached.geometry
+        ? cached.geometry
+        : createRectPolygon(b.lng, b.lat, 6.5, 6.5);
+
+      features.push({
+        type: "Feature",
+        id: b.building_id,
+        properties: {
+          building_id: b.building_id,
+          building_name: b.building_name,
+          height,
+          base: 0,
+          status,
+        },
+        geometry: geom,
+      });
+    }
+    return features;
+  }
+
+  function updateMapBuildings() {
+    if (!map || !map.getSource("property-buildings")) return;
+    map.getSource("property-buildings").setData({
+      type: "FeatureCollection",
+      features: buildPropertyFeatures(),
+    });
+    renderPriceMarkers();
+  }
+
+  function renderPriceMarkers() {
+    priceMarkers.forEach((m) => m.remove());
+    priceMarkers = [];
+    if (!map || !state.showBadges) return;
+
+    const favSet = new Set(state.user.favorites);
+    for (const b of state.filteredBuildings) {
+      const isFav = favSet.has(b.building_id);
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "price-marker";
+      if (isFav) el.classList.add("is-fav");
+      if (state.selectedBuildingId === b.building_id) el.classList.add("is-selected");
+      el.textContent = `${isFav ? "★ " : ""}${formatMan(b.min_rent_man)}`;
+      el.title = `${b.building_name} (${formatRentRange(b)})`;
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectBuilding(b.building_id, true);
+      });
+
+      const marker = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -10] })
+        .setLngLat([b.lng, b.lat])
+        .addTo(map);
+      priceMarkers.push(marker);
+    }
+  }
+
+  function snapPropertiesToRealFootprints() {
+    if (!map || !map.isStyleLoaded()) return;
+    let footprints = [];
+    try {
+      footprints = map.queryRenderedFeatures({
+        layers: map.getLayer("base-buildings-3d") ? ["base-buildings-3d"] : undefined,
+      });
+    } catch {
+      return;
+    }
+    if (!footprints.length) return;
+
+    let changed = false;
+    for (const b of getAllBuildings()) {
+      const prev = snappedGeomCache.get(b.building_id);
+      if (prev && prev.dist === 0) continue;
+
+      let best = prev || null;
+      for (const f of footprints) {
+        if (!f.geometry || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) continue;
+        const single = extractSingleBuildingPolygon(b.lng, b.lat, f.geometry, 6, 45);
+        if (single && (!best || single.dist < best.dist)) {
+          const props = f.properties || {};
+          const tileHeight = Number(props.render_height ?? props.height) || 0;
+          best = { ...single, tileHeight };
+          if (single.dist === 0) break;
+        }
+      }
+
+      if (best && (!prev || best.dist < prev.dist)) {
+        snappedGeomCache.set(b.building_id, best);
+        changed = true;
+      }
+    }
+    if (changed) {
+      updateMapBuildings();
+    }
+  }
+
+  function initMap() {
+    if (typeof maplibregl === "undefined") {
+      document.getElementById("map").innerHTML =
+        `<div class="empty-state">지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div>`;
+      return;
+    }
+
+    map = new maplibregl.Map({
+      container: "map",
+      style: STYLE_URL,
+      center: DEFAULT_CAMERA.center,
+      zoom: DEFAULT_CAMERA.zoom,
+      pitch: DEFAULT_CAMERA.pitch,
+      bearing: DEFAULT_CAMERA.bearing,
+      maxPitch: 75,
+      antialias: true,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+
+    map.on("load", () => {
+      try {
+        map.setLight({
+          anchor: "viewport",
+          color: "#ffffff",
+          intensity: 0.55,
+          position: [1.5, 200, 35],
+        });
+      } catch {
+        // ignore if light unsupported
+      }
+
+      const layers = map.getStyle().layers || [];
+      let labelLayerId;
+      for (const l of layers) {
+        if (l.type === "symbol" && l.layout && l.layout["text-field"]) {
+          labelLayerId = l.id;
+          break;
+        }
+      }
+
+      // 1. 일반 주변 건물 3D (깔끔한 화이트)
+      if (map.getSource("openmaptiles")) {
+        map.addLayer(
+          {
+            id: "base-buildings-3d",
+            source: "openmaptiles",
+            "source-layer": "building",
+            type: "fill-extrusion",
+            minzoom: 13.5,
+            paint: {
+              "fill-extrusion-color": [
+                "interpolate",
+                ["linear"],
+                ["coalesce", ["get", "render_height"], ["get", "height"], 8],
+                0,
+                "#eef2f6",
+                15,
+                "#f8fafc",
+                40,
+                "#ffffff",
+              ],
+              "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 8],
+              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+              "fill-extrusion-opacity": 0.92,
+            },
+          },
+          labelLayerId
+        );
+      }
+
+      // 2. 도보 반경 링
+      map.addSource("walk-rings", {
+        type: "geojson",
+        data: buildWalkRingsGeoJSON(),
+      });
+      map.addLayer({
+        id: "walk-rings-line",
+        type: "line",
+        source: "walk-rings",
+        filter: ["!=", ["get", "isLabel"], true],
+        paint: {
+          "line-color": "#1d4ed8",
+          "line-width": 1.6,
+          "line-dasharray": [4, 3],
+          "line-opacity": 0.45,
+        },
+      });
+      map.addLayer({
+        id: "walk-rings-label",
+        type: "symbol",
+        source: "walk-rings",
+        filter: ["==", ["get", "isLabel"], true],
+        layout: {
+          "text-field": ["get", "label"],
+          "text-size": 11,
+          "text-offset": [0, 0.3],
+        },
+        paint: {
+          "text-color": "#1e40af",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 1.5,
+        },
+      });
+
+      // 3. 미토역 3D 강조 (로얄 블루)
+      map.addSource("mito-station-geo", {
+        type: "geojson",
+        data: buildStationGeoJSON(),
+      });
+      map.addLayer({
+        id: "mito-station-3d",
+        type: "fill-extrusion",
+        source: "mito-station-geo",
+        paint: {
+          "fill-extrusion-color": ["get", "color"],
+          "fill-extrusion-height": ["get", "height"],
+          "fill-extrusion-base": 0,
+          "fill-extrusion-opacity": 0.94,
+        },
+      });
+
+      // 3-2. 집 → 미토역 도보 경로 레이어
+      map.addSource("walk-route", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [],
+        },
+      });
+      map.addLayer({
+        id: "walk-route-casing",
+        type: "line",
+        source: "walk-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 7.5,
+          "line-opacity": 0.9,
+        },
+      });
+      map.addLayer({
+        id: "walk-route-line",
+        type: "line",
+        source: "walk-route",
+        filter: ["!=", ["get", "isFallback"], true],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#2563eb",
+          "line-width": 4.2,
+          "line-opacity": 0.96,
+        },
+      });
+      map.addLayer({
+        id: "walk-route-line-fallback",
+        type: "line",
+        source: "walk-route",
+        filter: ["==", ["get", "isFallback"], true],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#6366f1",
+          "line-width": 4.0,
+          "line-dasharray": [2.2, 2],
+          "line-opacity": 0.92,
+        },
+      });
+
+      // 4. 부동산 매물 3D 강조 (찜하거나 선택 중인 단일 매물 1채만 표시)
+      map.addSource("property-buildings", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: buildPropertyFeatures(),
+        },
+      });
+      map.addLayer({
+        id: "property-buildings-3d",
+        type: "fill-extrusion",
+        source: "property-buildings",
+        paint: {
+          "fill-extrusion-color": [
+            "match",
+            ["get", "status"],
+            "fav_selected",
+            "#be123c",
+            "fav",
+            "#ef4444",
+            "selected",
+            "#f97316",
+            "#f97316",
+          ],
+          "fill-extrusion-height": ["get", "height"],
+          "fill-extrusion-base": 0,
+          "fill-extrusion-opacity": 0.96,
+        },
+      });
+
+      // 미토역 마커 라벨
+      const stEl = document.createElement("button");
+      stEl.type = "button";
+      stEl.className = "station-marker";
+      stEl.textContent = "🚉 JR 미토역 水戸駅";
+      stEl.addEventListener("click", () => {
+        map.flyTo({ center: [state.station.lng, state.station.lat], zoom: 16, pitch: 55, bearing: -18 });
+      });
+      stationMarker = new maplibregl.Marker({ element: stEl, anchor: "bottom", offset: [0, -14] })
+        .setLngLat([state.station.lng, state.station.lat])
+        .addTo(map);
+
+      // 건물 클릭 인터랙션
+      map.on("click", "property-buildings-3d", (e) => {
+        if (state.pickMode) return;
+        const feat = e.features && e.features[0];
+        if (feat && feat.properties && feat.properties.building_id) {
+          selectBuilding(feat.properties.building_id, true);
+        }
+      });
+      map.on("mouseenter", "property-buildings-3d", () => {
+        if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "property-buildings-3d", () => {
+        if (!state.pickMode) map.getCanvas().style.cursor = "";
+      });
+
+      // 좌표 찍기 모드
+      map.on("click", (e) => {
+        if (!state.pickMode) return;
+        const latInput = document.getElementById("custom-lat");
+        const lngInput = document.getElementById("custom-lng");
+        if (latInput) latInput.value = e.lngLat.lat.toFixed(6);
+        if (lngInput) lngInput.value = e.lngLat.lng.toFixed(6);
+        setPickMode(false);
+        const dlg = document.getElementById("add-property-dialog");
+        if (dlg && !dlg.open) dlg.showModal();
+        showToast("지도에서 위치를 선택했습니다.");
+      });
+
+      renderPriceMarkers();
+      setTimeout(snapPropertiesToRealFootprints, 900);
+    });
+
+    map.on("idle", snapPropertiesToRealFootprints);
+
+    // 시야 슬라이더 동기화
+    map.on("move", () => {
+      if (cameraSyncLock) return;
+      syncCameraSlidersFromMap();
+    });
+  }
+
+  function syncCameraSlidersFromMap() {
+    if (!map) return;
+    const p = Math.round(map.getPitch());
+    const b = Math.round(map.getBearing());
+    const sp = document.getElementById("slider-pitch");
+    const sb = document.getElementById("slider-bearing");
+    const op = document.getElementById("output-pitch");
+    const ob = document.getElementById("output-bearing");
+    if (sp) sp.value = String(p);
+    if (op) op.textContent = `${p}°`;
+    if (sb) sb.value = String(b);
+    if (ob) ob.textContent = `${b}°`;
+  }
+
+  function setPickMode(active) {
+    state.pickMode = active;
+    const banner = document.getElementById("pick-banner");
+    if (banner) banner.hidden = !active;
+    if (map) {
+      map.getCanvas().style.cursor = active ? "crosshair" : "";
+    }
+  }
+
+  function applyCameraPreset(preset) {
+    if (!map) return;
+    const st = [state.station.lng, state.station.lat];
+    const presets = {
+      "2d": { pitch: 0, bearing: 0, zoom: 14.8, center: st },
+      "3d": { pitch: 52, bearing: -18, zoom: 15.2, center: st },
+      north: { pitch: 58, bearing: 180, zoom: 15.4, center: [st[0], st[1] + 0.0022] },
+      south: { pitch: 58, bearing: 0, zoom: 15.4, center: [st[0], st[1] - 0.0022] },
+      station: { pitch: 54, bearing: -18, zoom: 16.0, center: st },
+    };
+    const cfg = presets[preset];
+    if (cfg) {
+      map.easeTo({ ...cfg, duration: 700 });
+    }
+  }
+
+  function setRingsVisibility(visible) {
+    state.showRings = visible;
+    const btn = document.getElementById("btn-toggle-rings");
+    if (btn) {
+      btn.classList.toggle("is-on", visible);
+      btn.setAttribute("aria-pressed", String(visible));
+    }
+    if (map) {
+      const v = visible ? "visible" : "none";
+      if (map.getLayer("walk-rings-line")) map.setLayoutProperty("walk-rings-line", "visibility", v);
+      if (map.getLayer("walk-rings-label")) map.setLayoutProperty("walk-rings-label", "visibility", v);
+    }
+  }
+
+  function setBadgesVisibility(visible) {
+    state.showBadges = visible;
+    const btn = document.getElementById("btn-toggle-badges");
+    if (btn) {
+      btn.classList.toggle("is-on", visible);
+      btn.setAttribute("aria-pressed", String(visible));
+    }
+    renderPriceMarkers();
+  }
+
+  // Relocation Prep Checklist
+  function getAllTasks() {
+    return [...DEFAULT_TASKS, ...state.user.customTasks];
+  }
+
+  function updateDday() {
+    const badge = document.getElementById("dday-badge");
+    const input = document.getElementById("target-date-input");
+    if (!badge || !input) return;
+    input.value = state.user.targetDate || "2027-04-01";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(`${input.value}T00:00:00`);
+    const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    if (Number.isNaN(diffDays)) {
+      badge.textContent = "날짜 설정";
+    } else if (diffDays > 0) {
+      badge.textContent = `D-${diffDays}`;
+    } else if (diffDays === 0) {
+      badge.textContent = "D-DAY";
+    } else {
+      badge.textContent = `D+${Math.abs(diffDays)}`;
+    }
+  }
+
+  function renderPrepChecklist() {
+    updateDday();
+    const allTasks = getAllTasks();
+    const doneCount = allTasks.filter((t) => state.user.checkedTasks[t.id]).length;
+    const pct = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
+
+    const progText = document.getElementById("prep-progress-text");
+    const progFill = document.getElementById("prep-progress-fill");
+    const progBar = document.getElementById("prep-progress-bar");
+    if (progText) progText.textContent = `${doneCount} / ${allTasks.length} (${pct}%)`;
+    if (progFill) progFill.style.width = `${pct}%`;
+    if (progBar) progBar.setAttribute("aria-valuenow", String(pct));
+
+    const miniGrid = document.getElementById("phase-mini-grid");
+    if (miniGrid) {
+      miniGrid.innerHTML = PHASES.map((ph) => {
+        const pTasks = allTasks.filter((t) => t.phase === ph.id);
+        const pDone = pTasks.filter((t) => state.user.checkedTasks[t.id]).length;
+        return `
+          <div class="phase-mini-card">
+            <strong>${escapeHtml(ph.title.replace(/^\d+단계:\s*/, ""))}</strong>
+            <span>${pDone} / ${pTasks.length}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const container = document.getElementById("prep-phases");
+    if (!container) return;
+
+    const visibleTasks = allTasks.filter((t) => {
+      if (state.prepFilters.category !== "ALL" && t.category !== state.prepFilters.category) return false;
+      if (state.prepFilters.owner !== "ALL" && t.owner !== state.prepFilters.owner) return false;
+      if (state.prepFilters.onlyUndone && state.user.checkedTasks[t.id]) return false;
+      return true;
+    });
+
+    container.innerHTML = PHASES.map((ph) => {
+      const pTasks = visibleTasks.filter((t) => t.phase === ph.id);
+      if (pTasks.length === 0) return "";
+      const pDone = pTasks.filter((t) => state.user.checkedTasks[t.id]).length;
+      const collapsed = !!state.collapsedPhases[ph.id];
+
+      return `
+        <section class="phase-section">
+          <button type="button" class="phase-header" data-phase-toggle="${ph.id}" aria-expanded="${!collapsed}">
+            <div class="phase-title-wrap">
+              <h3>${escapeHtml(ph.title)}</h3>
+              <p>${escapeHtml(ph.desc)}</p>
+            </div>
+            <span class="phase-count">${pDone} / ${pTasks.length} ${collapsed ? "▸" : "▾"}</span>
+          </button>
+          ${
+            collapsed
+              ? ""
+              : `<div class="phase-list">
+                  ${pTasks
+                    .map((t) => {
+                      const checked = !!state.user.checkedTasks[t.id];
+                      const note = state.user.taskNotes[t.id] || "";
+                      return `
+                        <div class="task-row ${checked ? "is-done" : ""}">
+                          <div class="task-main">
+                            <input type="checkbox" class="task-checkbox" data-task-id="${escapeHtml(t.id)}" ${checked ? "checked" : ""} aria-label="${escapeHtml(t.title)}" />
+                            <div class="task-content">
+                              <div class="task-title">${escapeHtml(t.title)}</div>
+                              ${t.tip ? `<div class="task-tip">${escapeHtml(t.tip)}</div>` : ""}
+                              <div class="task-badges">
+                                <span class="mini-badge badge-cat">${escapeHtml(t.category)}</span>
+                                <span class="mini-badge badge-owner-${escapeHtml(t.owner)}">${escapeHtml(t.owner)}</span>
+                                ${t.is_custom ? `<span class="mini-badge mini-badge-custom">직접 추가</span>` : ""}
+                              </div>
+                            </div>
+                            ${
+                              t.is_custom
+                                ? `<button type="button" class="task-delete-btn" data-delete-task="${escapeHtml(t.id)}" aria-label="항목 삭제">🗑</button>`
+                                : ""
+                            }
+                          </div>
+                          <div class="task-note-row">
+                            <input type="text" class="task-note-input" data-task-note="${escapeHtml(t.id)}" value="${escapeHtml(note)}" placeholder="메모 남기기 (발급처, 일정, 담당자 등)" />
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>`
+          }
+        </section>
+      `;
+    }).join("") || `<div class="empty-state">조건에 해당하는 준비 항목이 없습니다.</div>`;
+
+    container.querySelectorAll("[data-phase-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.phaseToggle;
+        state.collapsedPhases[pid] = !state.collapsedPhases[pid];
+        renderPrepChecklist();
+      });
+    });
+
+    container.querySelectorAll("[data-task-id]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const tid = cb.dataset.taskId;
+        state.user.checkedTasks[tid] = cb.checked;
+        saveUserState();
+        renderPrepChecklist();
+      });
+    });
+
+    container.querySelectorAll("[data-task-note]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        state.user.taskNotes[inp.dataset.taskNote] = inp.value;
+        saveUserState();
+      });
+    });
+
+    container.querySelectorAll("[data-delete-task]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tid = btn.dataset.deleteTask;
+        state.user.customTasks = state.user.customTasks.filter((x) => x.id !== tid);
+        delete state.user.checkedTasks[tid];
+        delete state.user.taskNotes[tid];
+        saveUserState();
+        renderPrepChecklist();
+        showToast("항목을 삭제했습니다.");
+      });
+    });
+  }
+
+  // Navigation
+  function setActiveView(view) {
+    state.activeView = view;
+    document.body.dataset.activeView = view;
+    document.querySelectorAll(".nav-tab").forEach((t) => {
+      t.classList.toggle("is-active", t.dataset.viewTarget === view);
+    });
+    document.getElementById("map-workspace")?.classList.toggle("is-active", view === "map");
+    document.getElementById("prep-workspace")?.classList.toggle("is-active", view === "prep");
+    if (view === "map" && map) {
+      setTimeout(() => map.resize(), 80);
+    }
+    if (view === "prep") {
+      renderPrepChecklist();
+    }
+  }
+
+  function setMobileTab(tab) {
+    state.mobileTab = tab;
+    document.body.dataset.mobileTab = tab;
+    document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.mobileTab === tab);
+    });
+    if (tab === "prep") {
+      setActiveView("prep");
+    } else {
+      setActiveView("map");
+      if (tab === "map" && map) {
+        setTimeout(() => map.resize(), 80);
+      }
+    }
+  }
+
+  // Data Loading
+  async function loadPropertyData() {
+    let data = null;
+    try {
+      const resp = await fetch("./secondary_data/mito_properties.json", { cache: "no-store" });
+      if (resp.ok) {
+        data = await resp.json();
+      }
+    } catch {
+      // file:// CORS fallback
+    }
+    if (!data && window.MITO_DATA) {
+      data = window.MITO_DATA;
+    }
+
+    if (data) {
+      state.metadata = data.metadata || null;
+      if (data.station && data.station.lat && data.station.lng) {
+        state.station = data.station;
+      }
+      state.baseBuildings = Array.isArray(data.buildings) ? data.buildings : [];
+    } else {
+      state.baseBuildings = [];
+      showToast("매물 데이터를 찾지 못했습니다. 직접 추가해 사용할 수 있습니다.");
+    }
+
+
+  }
+
+  // Bind UI Events
+  function bindEvents() {
+    // Header nav
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.viewTarget;
+        setActiveView(target);
+        if (target === "prep") setMobileTab("prep");
+        else setMobileTab("map");
+      });
+    });
+
+    // Mobile bottom nav
+    document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMobileTab(btn.dataset.mobileTab));
+    });
+
+    // Sidebar filters
+    document.getElementById("filter-query")?.addEventListener("input", (e) => {
+      state.filters.query = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("filter-min-rent")?.addEventListener("change", (e) => {
+      state.filters.minRent = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("filter-max-rent")?.addEventListener("change", (e) => {
+      state.filters.maxRent = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("filter-min-area")?.addEventListener("change", (e) => {
+      state.filters.minArea = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("btn-toggle-layout-guide")?.addEventListener("click", (e) => {
+      const box = document.getElementById("layout-guide-box");
+      if (!box) return;
+      const willOpen = box.hidden;
+      box.hidden = !willOpen;
+      e.currentTarget.setAttribute("aria-expanded", String(willOpen));
+      e.currentTarget.textContent = willOpen ? "간도리 뜻 닫기 ▴" : "간도리 뜻 보기 ▾";
+    });
+    document.getElementById("filter-walk")?.addEventListener("change", (e) => {
+      state.filters.walk = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("filter-min-year")?.addEventListener("change", (e) => {
+      state.filters.minYear = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("filter-sort")?.addEventListener("change", (e) => {
+      state.filters.sort = e.target.value;
+      applyFilters();
+    });
+    document.getElementById("btn-filter-fav")?.addEventListener("click", (e) => {
+      state.filters.favOnly = !state.filters.favOnly;
+      e.currentTarget.classList.toggle("is-active", state.filters.favOnly);
+      e.currentTarget.setAttribute("aria-pressed", String(state.filters.favOnly));
+      applyFilters();
+    });
+    document.querySelectorAll("#source-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.filters.source = chip.dataset.source;
+        document.querySelectorAll("#source-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        applyFilters();
+      });
+    });
+    document.querySelectorAll("#type-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.filters.buildingType = chip.dataset.btype;
+        document.querySelectorAll("#type-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        applyFilters();
+      });
+    });
+    document.querySelectorAll("#layout-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.filters.layout = chip.dataset.layout;
+        document.querySelectorAll("#layout-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        applyFilters();
+      });
+    });
+    document.getElementById("btn-reset-filters")?.addEventListener("click", () => {
+      state.filters = {
+        query: "",
+        minRent: "",
+        maxRent: "",
+        minArea: "",
+        walk: "",
+        minYear: "",
+        sort: "distance",
+        source: "ALL",
+        buildingType: "ALL",
+        layout: "ALL",
+        favOnly: false,
+      };
+      document.getElementById("filter-query").value = "";
+      document.getElementById("filter-min-rent").value = "";
+      document.getElementById("filter-max-rent").value = "";
+      document.getElementById("filter-min-area").value = "";
+      document.getElementById("filter-walk").value = "";
+      document.getElementById("filter-min-year").value = "";
+      document.getElementById("filter-sort").value = "distance";
+      const favBtn = document.getElementById("btn-filter-fav");
+      favBtn.classList.remove("is-active");
+      favBtn.setAttribute("aria-pressed", "false");
+      document.querySelectorAll("#source-chips .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.source === "ALL"));
+      document.querySelectorAll("#type-chips .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.btype === "ALL"));
+      document.querySelectorAll("#layout-chips .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.layout === "ALL"));
+      applyFilters();
+    });
+
+    // Property list click delegation
+    document.getElementById("property-list")?.addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-fav-id]");
+      if (favBtn) {
+        e.stopPropagation();
+        toggleFavorite(favBtn.dataset.favId);
+        return;
+      }
+      const card = e.target.closest("[data-building-id]");
+      if (card) {
+        selectBuilding(card.dataset.buildingId, true);
+      }
+    });
+
+    // Camera controls
+    const camPanel = document.getElementById("camera-panel");
+    const camToggle = document.getElementById("btn-toggle-camera");
+    if (window.innerWidth < 960) {
+      camPanel?.classList.add("is-collapsed");
+      camToggle?.setAttribute("aria-expanded", "false");
+    } else {
+      camToggle?.setAttribute("aria-expanded", "true");
+    }
+    camToggle?.addEventListener("click", () => {
+      const collapsed = camPanel.classList.toggle("is-collapsed");
+      camToggle.setAttribute("aria-expanded", String(!collapsed));
+    });
+
+    document.getElementById("slider-pitch")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      document.getElementById("output-pitch").textContent = `${v}°`;
+      if (map) {
+        cameraSyncLock = true;
+        map.setPitch(v);
+        cameraSyncLock = false;
+      }
+    });
+    document.getElementById("slider-bearing")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      document.getElementById("output-bearing").textContent = `${v}°`;
+      if (map) {
+        cameraSyncLock = true;
+        map.setBearing(v);
+        cameraSyncLock = false;
+      }
+    });
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => applyCameraPreset(btn.dataset.preset));
+    });
+    document.getElementById("btn-toggle-rings")?.addEventListener("click", () => setRingsVisibility(!state.showRings));
+    document.getElementById("btn-toggle-badges")?.addEventListener("click", () => setBadgesVisibility(!state.showBadges));
+
+    // Add property modal & pick mode
+    const addPropDlg = document.getElementById("add-property-dialog");
+    document.getElementById("btn-open-add-property")?.addEventListener("click", () => {
+      addPropDlg?.showModal();
+    });
+    document.getElementById("btn-pick-on-map")?.addEventListener("click", () => {
+      addPropDlg?.close();
+      setActiveView("map");
+      setMobileTab("map");
+      setPickMode(true);
+    });
+    document.getElementById("btn-cancel-pick")?.addEventListener("click", () => {
+      setPickMode(false);
+    });
+    document.getElementById("add-property-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const lat = parseFloat(fd.get("lat"));
+      const lng = parseFloat(fd.get("lng"));
+      const rentMan = parseFloat(fd.get("rent_man"));
+      const mgmtYen = parseInt(fd.get("management_fee_yen") || "0", 10);
+      const floors = Math.max(1, parseInt(fd.get("estimated_floors") || "3", 10));
+      const areaSqm = fd.get("area_sqm") ? parseFloat(fd.get("area_sqm")) : null;
+      const walkMin = fd.get("walk_minutes") ? parseInt(fd.get("walk_minutes"), 10) : null;
+      const bid = `custom_${Date.now()}`;
+      const dist = Math.round(haversineMeters(state.station.lat, state.station.lng, lat, lng));
+      const layout = String(fd.get("layout") || "2LDK");
+      const url = String(fd.get("url") || "").trim();
+      const note = String(fd.get("note") || "").trim();
+      const room = {
+        id: `${bid}_r1`,
+        building_name: String(fd.get("building_name") || "내 매물").trim(),
+        room_number: "",
+        rent_man: rentMan,
+        rent_yen: Math.round(rentMan * 10000),
+        management_fee_yen: mgmtYen,
+        total_monthly_yen: Math.round(rentMan * 10000) + mgmtYen,
+        layout,
+        area_sqm: areaSqm,
+        walk_minutes: walkMin,
+        structure: `${floors}층 (직접 입력)`,
+        estimated_floors: floors,
+        estimated_height_m: Math.round(Math.max(7.5, floors * 3.3) * 10) / 10,
+        url,
+        amenity_tags: ["직접 추가"],
+      };
+      const building = {
+        building_id: bid,
+        building_name: room.building_name,
+        address: `사용자 지정 좌표 (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+        lat,
+        lng,
+        distance_to_mito_m: dist,
+        walk_minutes: walkMin,
+        min_rent_man: rentMan,
+        max_rent_man: rentMan,
+        min_area_sqm: areaSqm,
+        max_area_sqm: areaSqm,
+        layouts: [layout],
+        structure: room.structure,
+        estimated_floors: floors,
+        estimated_height_m: room.estimated_height_m,
+        amenity_tags: [],
+        room_count: 1,
+        rooms: [room],
+        url,
+        is_custom: true,
+      };
+      state.user.customBuildings.push(building);
+      if (note) state.user.propertyNotes[bid] = note;
+      saveUserState();
+      addPropDlg?.close();
+      e.target.reset();
+      applyFilters();
+      selectBuilding(bid, true);
+      showToast("새 매물을 3D 지도에 추가했습니다.");
+    });
+
+    // Prep events
+    document.getElementById("target-date-input")?.addEventListener("change", (e) => {
+      state.user.targetDate = e.target.value;
+      saveUserState();
+      updateDday();
+    });
+    document.querySelectorAll("#prep-category-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.prepFilters.category = chip.dataset.cat;
+        document.querySelectorAll("#prep-category-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        renderPrepChecklist();
+      });
+    });
+    document.querySelectorAll("#prep-owner-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.prepFilters.owner = chip.dataset.owner;
+        document.querySelectorAll("#prep-owner-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        renderPrepChecklist();
+      });
+    });
+    document.getElementById("prep-only-undone")?.addEventListener("change", (e) => {
+      state.prepFilters.onlyUndone = e.target.checked;
+      renderPrepChecklist();
+    });
+
+    const addTaskDlg = document.getElementById("add-task-dialog");
+    document.getElementById("btn-open-add-task")?.addEventListener("click", () => addTaskDlg?.showModal());
+    document.getElementById("add-task-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.user.customTasks.push({
+        id: `ct_${Date.now()}`,
+        title: String(fd.get("title") || "").trim(),
+        phase: String(fd.get("phase") || "p1"),
+        category: String(fd.get("category") || "미토 현지정착"),
+        owner: String(fd.get("owner") || "공통"),
+        tip: String(fd.get("tip") || "").trim(),
+        is_custom: true,
+      });
+      saveUserState();
+      addTaskDlg?.close();
+      e.target.reset();
+      renderPrepChecklist();
+      showToast("준비 항목을 추가했습니다.");
+    });
+
+    // Couple Sync modal
+    const syncDlg = document.getElementById("sync-dialog");
+    document.getElementById("btn-open-sync")?.addEventListener("click", () => {
+      updateSyncUI("");
+      syncDlg?.showModal();
+    });
+    document.getElementById("sync-member-select")?.addEventListener("change", (e) => {
+      syncState.memberName = e.target.value;
+      saveSyncMeta();
+    });
+    document.getElementById("btn-gen-room-code")?.addEventListener("click", () => {
+      const chars = "abcdefghijkmnpqrstuvwxyz23456789";
+      let rnd = "mito-";
+      for (let i = 0; i < 8; i++) rnd += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById("sync-room-code").value = rnd;
+      document.getElementById("sync-msg").textContent = "새 공유 코드를 생성했습니다. [연결 및 동기화]를 눌러 주세요.";
+    });
+    document.getElementById("btn-sync-connect")?.addEventListener("click", async () => {
+      const code = (document.getElementById("sync-room-code").value || "").trim();
+      if (code.length < 6) {
+        updateSyncUI("비밀 공유 코드는 6자 이상 입력해 주세요.");
+        return;
+      }
+      syncState.roomCode = code;
+      syncState.memberName = document.getElementById("sync-member-select").value || "남자친구";
+      syncState.lastUpdatedAt = "";
+      saveSyncMeta();
+      updateSyncUI("연결 중...");
+      await pullSharedBoard(false, true);
+      startSyncPolling();
+    });
+    document.getElementById("btn-sync-pull")?.addEventListener("click", async () => {
+      if (!syncState.roomCode || syncState.roomCode.length < 6) {
+        updateSyncUI("먼저 비밀 공유 코드를 연결해 주세요.");
+        return;
+      }
+      await pullSharedBoard(false, false);
+    });
+    document.getElementById("btn-copy-invite")?.addEventListener("click", async () => {
+      const code = (syncState.roomCode || document.getElementById("sync-room-code").value || "").trim();
+      if (code.length < 6) {
+        updateSyncUI("먼저 6자 이상 비밀 공유 코드를 입력·연결해 주세요.");
+        return;
+      }
+      const baseUrl = window.location.origin + window.location.pathname;
+      const inviteUrl = `${baseUrl}#code=${encodeURIComponent(code)}`;
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        updateSyncUI("초대 링크를 복사했습니다! 카카오톡으로 여자친구에게 보내세요.");
+        showToast("초대 링크 복사 완료");
+      } catch {
+        prompt("아래 초대 링크를 복사해 보내세요:", inviteUrl);
+      }
+    });
+    document.getElementById("btn-sync-disconnect")?.addEventListener("click", () => {
+      if (!confirm("이 기기에서 커플 실시간 공유 연결을 해제할까요? (내 기기 데이터는 유지됩니다)")) return;
+      clearInterval(syncPollTimer);
+      syncState.roomCode = "";
+      syncState.connected = false;
+      syncState.lastUpdatedAt = "";
+      syncState.lastUpdatedBy = "";
+      saveSyncMeta();
+      updateSyncUI("연결이 해제되었습니다.");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && syncState.roomCode) {
+        pullSharedBoard(true, false);
+      }
+    });
+
+    // Backup modal
+    const backupDlg = document.getElementById("backup-dialog");
+    const backupArea = document.getElementById("backup-textarea");
+    const backupStatus = document.getElementById("backup-status");
+
+    document.getElementById("btn-open-backup")?.addEventListener("click", () => {
+      backupArea.value = JSON.stringify(state.user, null, 2);
+      backupStatus.textContent = "";
+      backupDlg?.showModal();
+    });
+    document.getElementById("btn-export-download")?.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.user, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mito_portal_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      backupStatus.textContent = "JSON 백업 파일을 다운로드했습니다.";
+    });
+    document.getElementById("btn-export-copy")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(state.user, null, 2));
+        backupStatus.textContent = "클립보드에 복사했습니다.";
+      } catch {
+        backupArea.select();
+        backupStatus.textContent = "텍스트를 직접 선택해 복사해 주세요.";
+      }
+    });
+    document.getElementById("input-import-file")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        backupArea.value = String(reader.result || "");
+        applyImportJson(backupArea.value, backupStatus);
+      };
+      reader.readAsText(file, "utf-8");
+    });
+    document.getElementById("btn-import-apply")?.addEventListener("click", () => {
+      applyImportJson(backupArea.value, backupStatus);
+    });
+    document.getElementById("btn-reset-local")?.addEventListener("click", () => {
+      if (!confirm("저장된 찜, 메모, 추가 매물, 체크리스트 상태를 초기화할까요?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state.user = {
+        favorites: [],
+        propertyNotes: {},
+        customBuildings: [],
+        targetDate: "2027-04-01",
+        checkedTasks: {},
+        taskNotes: {},
+        customTasks: [],
+      };
+      closeDetailPanel();
+      applyFilters();
+      renderPrepChecklist();
+      backupArea.value = JSON.stringify(state.user, null, 2);
+      backupStatus.textContent = "초기화되었습니다.";
+    });
+
+    // Dialog close buttons
+    document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.closeDialog)?.close();
+      });
+    });
+  }
+
+  function applyImportJson(raw, statusEl) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") throw new Error("형식 오류");
+      state.user = {
+        favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+        propertyNotes: parsed.propertyNotes || {},
+        customBuildings: Array.isArray(parsed.customBuildings) ? parsed.customBuildings : [],
+        targetDate: parsed.targetDate || "2027-04-01",
+        checkedTasks: parsed.checkedTasks || {},
+        taskNotes: parsed.taskNotes || {},
+        customTasks: Array.isArray(parsed.customTasks) ? parsed.customTasks : [],
+      };
+      saveUserState();
+      applyFilters();
+      renderPrepChecklist();
+      statusEl.textContent = "백업 데이터를 성공적으로 복원했습니다.";
+      showToast("데이터 복원 완료");
+    } catch {
+      statusEl.textContent = "유효한 JSON 형식이 아닙니다. 다시 확인해 주세요.";
+    }
+  }
+
+  async function bootstrap() {
+    loadUserState();
+    loadSyncMeta();
+    const invited = consumeInviteHash();
+    bindEvents();
+    setMobileTab("map");
+    await loadPropertyData();
+    applyFilters();
+    renderPrepChecklist();
+    initMap();
+    updateSyncUI();
+    if (syncState.roomCode && syncState.roomCode.length >= 6) {
+      await pullSharedBoard(!invited, invited);
+      startSyncPolling();
+      if (invited) showToast("초대 링크로 커플 공유에 연결되었습니다!");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", bootstrap);
+})();
