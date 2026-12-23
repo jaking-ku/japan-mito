@@ -22,48 +22,553 @@
     bearing: -18,
   };
 
+  const CURRENT_CHECKLIST_VERSION = 2;
+  const HOUSING_LIMIT_YEN = 191000;
+
+  const TRACKS = [
+    {
+      id: "A",
+      title: "트랙 A: 본인 출국",
+      subtitle: "목표일 기준 · 동시 동반 불가, 본인 부임 후 약 1개월 이후 가족동반 가능",
+    },
+    {
+      id: "B",
+      title: "트랙 B: 배우자 합류",
+      subtitle: "합류 목표일 미정 가능 · 본인 부임 후 약 1개월 이후 합류 전제",
+    },
+    {
+      id: "common",
+      title: "부임 후 공통 (참고 항목)",
+      subtitle: "부임·급여·휴가 관련 회사 자료 기준 참고",
+    },
+  ];
+
   const PHASES = [
-    { id: "p1", title: "1단계: 출국 3개월 전", desc: "비자, 서류, 해외이사 견적, 주거 조건 확정" },
-    { id: "p2", title: "2단계: 출국 1개월 전", desc: "운전면허, 금융, 통신, 일본 주택 계약 및 공과금" },
-    { id: "p3", title: "3단계: 출국 1주 전", desc: "이사 발송, 기내/위탁 필수 짐 및 도장·서류 점검" },
-    { id: "p4", title: "4단계: 미토 입국 직후 정착", desc: "시청 전입신고, 계좌, 통신, 운전면허, 쓰레기 규칙" },
+    { id: "a_3m", track: "A", title: "출국 3개월 전", desc: "가족동반 확인, 비자·여권, NX한국 이사 상담, 주거 한도 비교" },
+    { id: "a_1m", track: "A", title: "출국 1개월 전", desc: "사내 정산·휴가, 건강보험·국민연금, 초기자금, 주택 계약(A-1), 항공권" },
+    { id: "a_1w", track: "A", title: "출국 1주 전", desc: "본인 이사짐 발송, 기내 필수 서류·도장, 상비약, 100V 어댑터" },
+    { id: "a_arr", track: "A", title: "미토 입국 직후", desc: "재류카드, 전입신고, 통신·계좌, 표준가구 11종 확인, 생활 상권" },
+    { id: "b_pre", track: "B", title: "합류 전", desc: "사전 방문(A-7), 가족동반(B-2), 배우자 비자, 본인 일시귀국, 이사짐 발송" },
+    { id: "b_arr", track: "B", title: "합류 직후", desc: "재류카드·전입신고, 일본 통신·계좌, 건강검진 일정" },
+    { id: "c_ref", track: "common", title: "부임 후 공통 참고", desc: "부임수당, 급여 구조, 귀국휴가 기준" },
   ];
 
   const DEFAULT_TASKS = [
-    // 1단계: 출국 3개월 전
-    { id: "t101", phase: "p1", category: "비자·서류", owner: "본인", title: "재류자격인정증명서(COE) 발급 진행 확인", tip: "회사 담당 부서를 통해 본인 및 배우자 동반 신청 일정을 수시로 점검하세요." },
-    { id: "t102", phase: "p1", category: "비자·서류", owner: "배우자", title: "가족체재 비자 및 혼인관계증명서 아포스티유 준비", tip: "혼인관계증명서(상세) 영문 또는 국문 번역본과 아포스티유를 미리 발급해 두세요." },
-    { id: "t103", phase: "p1", category: "비자·서류", owner: "공통", title: "부부 여권 유효기간 확인 (최소 1년 이상 권장)", tip: "갱신이 필요하면 비자 신청 전에 먼저 재발급해야 합니다." },
-    { id: "t104", phase: "p1", category: "짐·이사", owner: "공통", title: "해외이사 업체 2~3곳 견적 및 가전 전압 점검", tip: "일본은 100V 환경이라 고출력 가전(전자레인지, 드라이기 등)은 현지 구매가 안전합니다." },
-    { id: "t105", phase: "p1", category: "짐·이사", owner: "공통", title: "치과/건강검진 및 장기 상비약 처방 계획", tip: "일본 치과·안과 초기 진료가 번거로울 수 있어 출국 전 마무리를 권장합니다." },
-    { id: "t106", phase: "p1", category: "미토 현지정착", owner: "공통", title: "미토역 북쪽/남쪽 출구 주거 조건 및 예산 조율", tip: "향릉주판 매물 중 출퇴근 동선, 주차장, 마트 거리를 3D 지도로 비교해 보세요." },
+    // 트랙 A: 본인 출국 — 출국 3개월 전 (7개)
+    {
+      id: "a101",
+      track: "A",
+      phase: "a_3m",
+      category: "회사·서류",
+      owner: "본인",
+      source: "확인 필요",
+      title: "배우자 합류 시점과 가족동반 신청 시기 회사 확인",
+      tip: "동시 동반 불가, 부임 후 약 1개월 이후 동반 가능. 최소 2개월 전 신청 안내와 부임 후 신청 안내가 함께 있어 실제 합류 가능 시점을 회사에 확인",
+    },
+    {
+      id: "a102",
+      track: "A",
+      phase: "a_3m",
+      category: "비자·서류",
+      owner: "본인",
+      source: "확인 필요",
+      title: "본인 COE·비자 진행 확인",
+      tip: "회사 담당 부서 통해 일정 점검. 여권·비자 수수료, 사진, 증명서, 교통비는 여행수속비로 청구 가능하니 영수증 보관",
+    },
+    {
+      id: "a103",
+      track: "A",
+      phase: "a_3m",
+      category: "비자·서류",
+      owner: "공통",
+      source: "생활 팁",
+      title: "부부 여권 유효기간 확인",
+      tip: "갱신 필요 시 비자 신청 전에 재발급",
+    },
+    {
+      id: "a104",
+      track: "A",
+      phase: "a_3m",
+      category: "짐·이사",
+      owner: "공통",
+      source: "회사자료 25.08",
+      title: "NX한국 이사 상담 및 짐 한도 확인",
+      tip: "사설 업체 이용 불가. 배편·항공편 각 1회, 본인 배편 240CFT·항공 60kg, 배우자 항공 60kg, 배우자/가족 포함 배편 500CFT, 초과분 본인 부담. 본인 부임 시와 가족동반 시 발송 기회가 각각 있음",
+    },
+    {
+      id: "a105",
+      track: "A",
+      phase: "a_3m",
+      category: "짐·이사",
+      owner: "공통",
+      source: "확인 필요",
+      title: "국내 잔류짐 처리 계획",
+      tip: "본가/배우자 본가/창고 이송 실비, 창고 보관 20m³ 이내 회사 부담. 배우자 분리 합류 케이스 적용 여부 확인",
+    },
+    {
+      id: "a106",
+      track: "A",
+      phase: "a_3m",
+      category: "주거",
+      owner: "공통",
+      source: "회사자료 25.08",
+      title: "미토 주택 후보를 한도 191,000엔 기준으로 비교",
+      tip: "회사 부담은 부동산 수수료·보증금·한도 내 월세, 초과 월세·퇴실 수선비·가구 폐기는 본인 부담. 개인 사정으로 사택 변경 지원 없음. 부임 후 6개월 이내 가족동반 예정이면 처음부터 가족 기준 계약 가능. 관리비가 한도에 포함되는지는 확인 필요",
+    },
+    {
+      id: "a107",
+      track: "A",
+      phase: "a_3m",
+      category: "건강",
+      owner: "공통",
+      source: "회사자료 25.08",
+      title: "치과·건강검진·예방접종",
+      tip: "여행수속비 청구 가능, 영수증 보관. 장기 상비약 처방 계획 포함",
+    },
 
-    // 2단계: 출국 1개월 전
-    { id: "t201", phase: "p2", category: "비자·서류", owner: "공통", title: "국제운전면허증 + 한국 면허 영문/일문 번역 및 운전경력증명서", tip: "이바라키현에서 일본 면허로 교환(외면절체)할 때 운전경력증명서가 매우 중요합니다." },
-    { id: "t202", phase: "p2", category: "비자·서류", owner: "공통", title: "한국 전출(해외이주/거소) 및 건강보험 급여정지, 국민연금 확인", tip: "장기 출국 시 건강보험료 이중 납부를 막기 위해 회사 및 공단에 미리 문의하세요." },
-    { id: "t203", phase: "p2", category: "금융·통신", owner: "공통", title: "한국 휴대폰 번호 유지용 알뜰폰/로밍 요금제 전환", tip: "은행·카드 본인인증을 위해 문자 수신이 가능한 최저 요금제로 변경해 두세요." },
-    { id: "t204", phase: "p2", category: "금융·통신", owner: "공통", title: "해외겸용 신용카드, 초기 엔화 현금, 해외송금 수단 준비", tip: "일본은 초기 정착 시 현금 사용 비중이 있어 10~20만엔 정도 현금을 챙기면 편합니다." },
-    { id: "t205", phase: "p2", category: "미토 현지정착", owner: "공통", title: "일본 주택 계약 확정 및 전기·가스·수도·인터넷 개통 예약", tip: "가스는 입주 당일 현장 개전(방문 입회)이 필요하므로 일정을 미리 잡으세요." },
-    { id: "t206", phase: "p2", category: "금융·통신", owner: "본인", title: "일본 비자 스티커 수령 및 항공권 확정", tip: "수화물 허용 무게와 초과 요금 규정을 꼭 확인하세요." },
+    // 트랙 A: 본인 출국 — 출국 1개월 전 (9개)
+    {
+      id: "a201",
+      track: "A",
+      phase: "a_1m",
+      category: "회사·서류",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "출국 전 필수 정산·반환",
+      tip: "최종 출근일/출국일 사전 공유, 근무계·카페테리아 정산, 교제비 정산, 여비·법인카드 정산, 회사물품 반환",
+    },
+    {
+      id: "a202",
+      track: "A",
+      phase: "a_1m",
+      category: "회사·서류",
+      owner: "본인",
+      source: "확인 필요",
+      title: "전근휴가 신청",
+      tip: "단신 3일/가족동반 6일 한도. 배우자 분리 합류 시 적용 기준 확인",
+    },
+    {
+      id: "a203",
+      track: "A",
+      phase: "a_1m",
+      category: "비자·서류",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "국제운전면허증 준비",
+      tip: "출국 전 준비, 취득 비용 본인 부담. 일본은 대중교통 통근수당 지역이라 자동차 필요 여부 먼저 확인",
+    },
+    {
+      id: "a204",
+      track: "A",
+      phase: "a_1m",
+      category: "금융·통신",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "건강보험·국민연금 처리 회사 확인",
+      tip: "입국일 즉시 급여정지 해제, 재출국 후 1개월 이상 체류 시 보험료 면제, 매월 1일 한국 체류 시 보험료 부과. 한국 입국 예정이면 급여 담당자에게 공유",
+    },
+    {
+      id: "a205",
+      track: "A",
+      phase: "a_1m",
+      category: "금융·통신",
+      owner: "공통",
+      source: "생활 팁",
+      title: "한국 휴대폰 번호 유지 요금제 전환",
+      tip: "은행·카드 본인인증 문자 수신용",
+    },
+    {
+      id: "a206",
+      track: "A",
+      phase: "a_1m",
+      category: "금융·통신",
+      owner: "공통",
+      source: "회사자료 25.08",
+      title: "초기 정착 자금 준비",
+      tip: "통장 개설 지연으로 급여 입금이 늦을 수 있어 여유자금 권장. 해외겸용 카드와 초기 엔화 준비",
+    },
+    {
+      id: "a207",
+      track: "A",
+      phase: "a_1m",
+      category: "주거",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "주택 계약 확정 및 주거수당 신청서(A-1) 제출",
+      tip: "월세 변경 시 재제출 필요. 전기·가스·수도·인터넷 개통 예약 포함",
+    },
+    {
+      id: "a208",
+      track: "A",
+      phase: "a_1m",
+      category: "주거",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "임시주거 필요 여부 확인",
+      tip: "출발 전 5일, 도착 후 10일 한도, 승인 시 최대 30일 연장, 1박 약 10만원 기준, 영수증·인보이스로 현지 정산",
+    },
+    {
+      id: "a209",
+      track: "A",
+      phase: "a_1m",
+      category: "회사·서류",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "항공권 확정",
+      tip: "편도 이코노미, 거주지-공항 이동은 대중교통비만 정산, 초과 수하물 배송비 본인 부담",
+    },
 
-    // 3단계: 출국 1주 전
-    { id: "t301", phase: "p3", category: "짐·이사", owner: "공통", title: "선박/항공 해외이사 짐 포장 및 발송 완료", tip: "바로 쓸 의류와 이불은 항공편이나 위탁 수화물로 분리해 두세요." },
-    { id: "t302", phase: "p3", category: "비자·서류", owner: "공통", title: "개인 도장(한자/영문 인감, 은행인) 기내 가방에 챙기기", tip: "일본 은행·주택 계약·시청 절차에서 도장을 요구하는 경우가 아직 있습니다." },
-    { id: "t303", phase: "p3", category: "비자·서류", owner: "공통", title: "여권, COE 원본, 가족관계/혼인관계증명서 원본 사본 지참", tip: "기내 가방에 종이 원본과 스마트폰 PDF 스캔본을 모두 보관하세요." },
-    { id: "t304", phase: "p3", category: "짐·이사", owner: "공통", title: "처방약 영문 진단서 및 기본 상비약(감기, 소화, 진통제)", tip: "일본 입국 반입 제한 성분 여부는 사전에 확인해 두세요." },
-    { id: "t305", phase: "p3", category: "짐·이사", owner: "공통", title: "110V(A타입) 멀티어댑터, 멀티탭, 초기 필수 생활용품", tip: "일본 콘센트는 11자 형태이며 전압이 낮으니 노트북·충전기만 사용하세요." },
-    { id: "t306", phase: "p3", category: "짐·이사", owner: "배우자", title: "초기 1주일용 한국 식재료 및 기본 조미료 소분 포장", tip: "육가공품(소시지, 쇠고기 등)은 일본 검역 반입 금지 품목이니 제외하세요." },
+    // 트랙 A: 본인 출국 — 출국 1주 전 (5개)
+    {
+      id: "a301",
+      track: "A",
+      phase: "a_1w",
+      category: "짐·이사",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "본인 이사짐 발송 (NX한국)",
+      tip: "배편/항공편 각 1회 한도 확인, 바로 쓸 물품은 위탁 수하물로 분리",
+    },
+    {
+      id: "a302",
+      track: "A",
+      phase: "a_1w",
+      category: "비자·서류",
+      owner: "본인",
+      source: "생활 팁",
+      title: "도장, 여권, COE·가족관계 서류 원본과 스캔본 기내 가방에 챙기기",
+      tip: "",
+    },
+    {
+      id: "a303",
+      track: "A",
+      phase: "a_1w",
+      category: "건강",
+      owner: "본인",
+      source: "생활 팁",
+      title: "처방약·상비약 준비",
+      tip: "일본 반입 제한 성분 사전 확인",
+    },
+    {
+      id: "a304",
+      track: "A",
+      phase: "a_1w",
+      category: "짐·이사",
+      owner: "본인",
+      source: "생활 팁",
+      title: "100V A타입 어댑터와 초기 생활용품",
+      tip: "어댑터·변압기·소형 가전 비용은 본인 부담",
+    },
+    {
+      id: "a305",
+      track: "A",
+      phase: "a_1w",
+      category: "짐·이사",
+      owner: "공통",
+      source: "생활 팁",
+      title: "초기 식재료 소분 포장",
+      tip: "육가공품 등 검역 반입 금지 품목 제외",
+    },
 
-    // 4단계: 미토 입국 직후 정착
-    { id: "t401", phase: "p4", category: "비자·서류", owner: "공통", title: "입국 공항(나리타/하네다)에서 재류카드 수령", tip: "공항 입국 심사대에서 바로 발급되며 항상 지참해야 합니다." },
-    { id: "t402", phase: "p4", category: "미토 현지정착", owner: "공통", title: "미토시청 전입신고(14일 이내), 배우자 주소등록, 마이넘버 안내", tip: "전입신고 후 재류카드 뒷면에 미토시 주소가 인쇄됩니다." },
-    { id: "t403", phase: "p4", category: "금융·통신", owner: "공통", title: "일본 휴대폰 번호 개통 (유심/eSIM)", tip: "은행 계좌 및 각종 배달·쇼핑 가입에 일본 번호가 필요합니다." },
-    { id: "t404", phase: "p4", category: "금융·통신", owner: "본인", title: "일본 은행 계좌 개설 (조요은행, 유초은행 등)", tip: "재류카드, 여권, 도장, 일본 전화번호, 사원증/재직증명서를 지참하세요." },
-    { id: "t405", phase: "p4", category: "비자·서류", owner: "공통", title: "이바라키 운전면허센터 외면절체(면허 교환) 예약/신청", tip: "미토시 인근 이바라키현 운전면허센터는 혼잡하므로 사전 예약과 서류를 챙기세요." },
-    { id: "t406", phase: "p4", category: "미토 현지정착", owner: "공통", title: "미토시 지정 쓰레기봉투 구매 및 분리배출 요일 확인", tip: "가연/불연/플라스틱/캔·병 배출 요일이 지역별로 다릅니다." },
-    { id: "t407", phase: "p4", category: "미토 현지정착", owner: "공통", title: "필수 대형 가전(세탁기, 냉장고, 전자레인지) 및 조명 확인", tip: "일본 임대주택은 천장 조명과 가스레인지가 없는 경우가 많아 입주 전 확인하세요." },
-    { id: "t408", phase: "p4", category: "미토 현지정착", owner: "배우자", title: "주변 슈퍼마켓, 드럭스토어, 병원, 미토역 버스 노선 파악", tip: "미토역 북쪽 EXCEL/남쪽 코노미야·이온 등 생활 상권을 둘러보세요." },
+    // 트랙 A: 본인 출국 — 미토 입국 직후 (8개)
+    {
+      id: "a401",
+      track: "A",
+      phase: "a_arr",
+      category: "비자·서류",
+      owner: "본인",
+      source: "생활 팁",
+      title: "재류카드 수령 및 상시 지참",
+      tip: "",
+    },
+    {
+      id: "a402",
+      track: "A",
+      phase: "a_arr",
+      category: "현지정착",
+      owner: "본인",
+      source: "생활 팁",
+      title: "미토시청 전입신고와 마이넘버 안내 확인",
+      tip: "",
+    },
+    {
+      id: "a403",
+      track: "A",
+      phase: "a_arr",
+      category: "금융·통신",
+      owner: "본인",
+      source: "생활 팁",
+      title: "일본 휴대폰 번호 개통",
+      tip: "",
+    },
+    {
+      id: "a404",
+      track: "A",
+      phase: "a_arr",
+      category: "금융·통신",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "일본 은행 계좌 개설",
+      tip: "현지 급여 지급 계좌. 귀임 후에도 급여 수령 완료까지 계좌 유지",
+    },
+    {
+      id: "a405",
+      track: "A",
+      phase: "a_arr",
+      category: "비자·서류",
+      owner: "본인",
+      source: "확인 필요",
+      title: "운전면허 교환(외면절체) 필요 여부와 예약 확인",
+      tip: "",
+    },
+    {
+      id: "a406",
+      track: "A",
+      phase: "a_arr",
+      category: "현지정착",
+      owner: "본인",
+      source: "생활 팁",
+      title: "쓰레기 분리배출 요일과 지정 봉투 확인",
+      tip: "",
+    },
+    {
+      id: "a407",
+      track: "A",
+      phase: "a_arr",
+      category: "주거",
+      owner: "공통",
+      source: "회사자료 25.08",
+      title: "표준가구 11종 설치 상태 확인 후 가전·가구 구매",
+      tip: "침대·리빙세트·다이닝세트·수납장·식기선반·커튼·매트리스·냉장고·세탁기·TV·에어컨/히터 설치 여부에 따라 가구수당 결정, 11종 모두 있으면 미지급. 대형 가전은 현지 구입 추천",
+    },
+    {
+      id: "a408",
+      track: "A",
+      phase: "a_arr",
+      category: "현지정착",
+      owner: "본인",
+      source: "생활 팁",
+      title: "슈퍼·드럭스토어·병원·버스 노선 파악",
+      tip: "",
+    },
+
+    // 트랙 B: 배우자 합류 — 합류 전 (5개)
+    {
+      id: "b101",
+      track: "B",
+      phase: "b_pre",
+      category: "회사·서류",
+      owner: "배우자",
+      source: "회사자료 25.08",
+      title: "배우자 부임 전 방문 신청 (A-7)",
+      tip: "생활 환경·사택 견학 목적, 항공권·교통비·숙박비 7일 한도 지원",
+    },
+    {
+      id: "b102",
+      track: "B",
+      phase: "b_pre",
+      category: "회사·서류",
+      owner: "공통",
+      source: "확인 필요",
+      title: "가족동반 신청 (B-2)",
+      tip: "1회 한정, 6개월 이상 체재 전제, 급여 변경 때문에 최소 2개월 전 신청 안내 있음. 실제 신청·합류 시점 회사 확인",
+    },
+    {
+      id: "b103",
+      track: "B",
+      phase: "b_pre",
+      category: "비자·서류",
+      owner: "배우자",
+      source: "확인 필요",
+      title: "배우자 비자와 혼인관계 서류 준비",
+      tip: "필요 서류와 아포스티유 여부는 회사·행정 안내로 확인",
+    },
+    {
+      id: "b104",
+      track: "B",
+      phase: "b_pre",
+      category: "회사·서류",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "본인 일시귀국 검토",
+      tip: "가족동반 시 함께 입국하기 위한 귀국, 항공권·교통비 7일 한도 지원",
+    },
+    {
+      id: "b105",
+      track: "B",
+      phase: "b_pre",
+      category: "짐·이사",
+      owner: "배우자",
+      source: "회사자료 25.08",
+      title: "배우자 이사짐 발송 (NX한국)",
+      tip: "가족동반 시 배편·항공편 각 1회, 한도 초과 본인 부담",
+    },
+
+    // 트랙 B: 배우자 합류 — 합류 직후 (3개)
+    {
+      id: "b201",
+      track: "B",
+      phase: "b_arr",
+      category: "비자·서류",
+      owner: "배우자",
+      source: "생활 팁",
+      title: "재류카드 수령, 미토시청 전입신고, 마이넘버 안내 확인",
+      tip: "",
+    },
+    {
+      id: "b202",
+      track: "B",
+      phase: "b_arr",
+      category: "금융·통신",
+      owner: "배우자",
+      source: "생활 팁",
+      title: "일본 휴대폰 번호와 은행 계좌 개설",
+      tip: "",
+    },
+    {
+      id: "b203",
+      track: "B",
+      phase: "b_arr",
+      category: "건강",
+      owner: "배우자",
+      source: "회사자료 25.08",
+      title: "건강검진 일정 확인",
+      tip: "동반 배우자 포함 지원",
+    },
+
+    // 부임 후 공통 (참고 항목 3개)
+    {
+      id: "c101",
+      track: "common",
+      phase: "c_ref",
+      category: "회사·서류",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "부임수당 확인",
+      tip: "본인 이론연수 4%, 배우자 이론연수 3% + 150만원 (이론연수 상한 1억5천만원, 하한 8천만원)",
+    },
+    {
+      id: "c102",
+      track: "common",
+      phase: "c_ref",
+      category: "금융·통신",
+      owner: "본인",
+      source: "회사자료 25.08",
+      title: "급여 구조 확인",
+      tip: "모국급여(원화)+현지급여(외화), 시간외·카페테리아·명절상여·엔지니어수당 중단, 현지급여 최대 30% 국내 수령 전환 가능(연 1회)",
+    },
+    {
+      id: "c103",
+      track: "common",
+      phase: "c_ref",
+      category: "회사·서류",
+      owner: "공통",
+      source: "회사자료 25.08",
+      title: "귀국휴가 계획",
+      tip: "연 1회 12일 한도, 기간 중 본사 상장 대면 업무보고 필수, 건강검진 권장",
+    },
   ];
+
+  const LEGACY_TASK_MIGRATION_MAP = {
+    t101: "a102",
+    t102: "b103",
+    t103: "a103",
+    t104: "a104",
+    t105: "a107",
+    t106: "a106",
+    t201: "a203",
+    t202: "a204",
+    t203: "a205",
+    t204: "a206",
+    t205: "a207",
+    t206: "a209",
+    t301: "a301",
+    t302: "a302",
+    t303: "a302",
+    t304: "a303",
+    t305: "a304",
+    t306: "a305",
+    t401: "a401",
+    t402: "a402",
+    t403: "a403",
+    t404: "a404",
+    t405: "a405",
+    t406: "a406",
+    t407: "a407",
+    t408: "a408",
+  };
+
+  const LEGACY_PHASE_MAP = {
+    p1: "a_3m",
+    p2: "a_1m",
+    p3: "a_1w",
+    p4: "a_arr",
+  };
+
+  const LEGACY_CATEGORY_MAP = {
+    "미토 현지정착": "현지정착",
+  };
+
+  function inferTrackFromPhase(phase) {
+    if (typeof phase !== "string") return "A";
+    if (phase.startsWith("b_")) return "B";
+    if (phase.startsWith("c_")) return "common";
+    return "A";
+  }
+
+  function migrateChecklistState(rawChecked, rawNotes, rawCustom, rawVersion) {
+    const version = Number(rawVersion || 0);
+    const checkedTasks = {};
+    const taskNotes = {};
+
+    const srcChecked = rawChecked && typeof rawChecked === "object" && !Array.isArray(rawChecked) ? rawChecked : {};
+    for (const [k, v] of Object.entries(srcChecked)) {
+      if (version < CURRENT_CHECKLIST_VERSION && Object.prototype.hasOwnProperty.call(LEGACY_TASK_MIGRATION_MAP, k)) {
+        const mapped = LEGACY_TASK_MIGRATION_MAP[k];
+        if (v) checkedTasks[mapped] = true;
+        else if (!(mapped in checkedTasks)) checkedTasks[mapped] = false;
+      } else if (Object.prototype.hasOwnProperty.call(LEGACY_TASK_MIGRATION_MAP, k)) {
+        const mapped = LEGACY_TASK_MIGRATION_MAP[k];
+        if (v) checkedTasks[mapped] = true;
+      } else {
+        checkedTasks[k] = Boolean(v);
+      }
+    }
+
+    const srcNotes = rawNotes && typeof rawNotes === "object" && !Array.isArray(rawNotes) ? rawNotes : {};
+    for (const [k, v] of Object.entries(srcNotes)) {
+      const note = String(v ?? "").trim();
+      if (!note) continue;
+      const targetKey = Object.prototype.hasOwnProperty.call(LEGACY_TASK_MIGRATION_MAP, k)
+        ? LEGACY_TASK_MIGRATION_MAP[k]
+        : k;
+      if (taskNotes[targetKey]) {
+        if (!taskNotes[targetKey].includes(note)) {
+          taskNotes[targetKey] = `${taskNotes[targetKey]} / ${note}`;
+        }
+      } else {
+        taskNotes[targetKey] = note;
+      }
+    }
+
+    const srcCustom = Array.isArray(rawCustom) ? rawCustom : [];
+    const customTasks = srcCustom
+      .filter((t) => t && typeof t === "object" && t.id)
+      .map((t) => {
+        const phase = LEGACY_PHASE_MAP[t.phase] || t.phase || "a_3m";
+        const category = LEGACY_CATEGORY_MAP[t.category] || t.category || "현지정착";
+        const track = t.track || inferTrackFromPhase(phase);
+        const source = typeof t.source === "string" ? t.source : "";
+        return { ...t, phase, category, track, source, is_custom: true };
+      });
+
+    return {
+      checklistVersion: CURRENT_CHECKLIST_VERSION,
+      checkedTasks,
+      taskNotes,
+      customTasks,
+    };
+  }
 
   const INFRA_META = {
     mart: { label: "마트·쇼핑", emoji: "🛒", color: "#0f766e" },
@@ -117,6 +622,8 @@
     filtersCollapsed: false,
     activeRoute: null,
     prepFilters: {
+      track: "ALL",
+      source: "ALL",
       category: "ALL",
       owner: "ALL",
       onlyUndone: false,
@@ -127,6 +634,8 @@
       propertyNotes: {},
       customBuildings: [],
       targetDate: "2027-04-01",
+      spouseTargetDate: "",
+      checklistVersion: CURRENT_CHECKLIST_VERSION,
       checkedTasks: {},
       taskNotes: {},
       customTasks: [],
@@ -322,14 +831,22 @@
         if (Number.isInteger(n) && n >= 1) compareNumbers[k] = n;
       }
     }
+    const migrated = migrateChecklistState(
+      p.checkedTasks,
+      p.taskNotes,
+      p.customTasks,
+      p.checklistVersion
+    );
     return {
       favorites: Array.isArray(p.favorites) ? p.favorites : [],
       propertyNotes: p.propertyNotes && typeof p.propertyNotes === "object" ? p.propertyNotes : {},
       customBuildings: Array.isArray(p.customBuildings) ? p.customBuildings : [],
       targetDate: p.targetDate || "2027-04-01",
-      checkedTasks: p.checkedTasks && typeof p.checkedTasks === "object" ? p.checkedTasks : {},
-      taskNotes: p.taskNotes && typeof p.taskNotes === "object" ? p.taskNotes : {},
-      customTasks: Array.isArray(p.customTasks) ? p.customTasks : [],
+      spouseTargetDate: typeof p.spouseTargetDate === "string" ? p.spouseTargetDate : "",
+      checklistVersion: migrated.checklistVersion,
+      checkedTasks: migrated.checkedTasks,
+      taskNotes: migrated.taskNotes,
+      customTasks: migrated.customTasks,
       compareSelectedIds,
       compareNumbers,
     };
@@ -340,6 +857,7 @@
       u.favorites.length > 0 ||
       Object.keys(u.propertyNotes).length > 0 ||
       u.customBuildings.length > 0 ||
+      Boolean(u.spouseTargetDate) ||
       Object.keys(u.checkedTasks).length > 0 ||
       Object.keys(u.taskNotes).length > 0 ||
       u.customTasks.length > 0 ||
@@ -369,9 +887,22 @@
     const customBuildings = mergeById(serverUser.customBuildings, localUser.customBuildings, "building_id");
     const customTasks = mergeById(serverUser.customTasks, localUser.customTasks, "id");
     const targetDate = serverUser.targetDate !== "2027-04-01" ? serverUser.targetDate : localUser.targetDate;
+    const spouseTargetDate = serverUser.spouseTargetDate || localUser.spouseTargetDate || "";
     const compareNumbers = { ...localUser.compareNumbers, ...serverUser.compareNumbers };
     const compareSelectedIds = serverUser.compareSelectedIds !== null ? serverUser.compareSelectedIds : localUser.compareSelectedIds;
-    return { favorites, propertyNotes, customBuildings, targetDate, checkedTasks, taskNotes, customTasks, compareSelectedIds, compareNumbers };
+    return {
+      favorites,
+      propertyNotes,
+      customBuildings,
+      targetDate,
+      spouseTargetDate,
+      checklistVersion: CURRENT_CHECKLIST_VERSION,
+      checkedTasks,
+      taskNotes,
+      customTasks,
+      compareSelectedIds,
+      compareNumbers,
+    };
   }
 
   function updateSyncUI(msgText) {
@@ -472,11 +1003,13 @@
       const isFirstSync = !syncState.lastUpdatedAt;
       const isNewer = isFirstSync || new Date(serverTs).getTime() > new Date(syncState.lastUpdatedAt).getTime();
       if (isNewer && row.payload && typeof row.payload === "object") {
+        const serverVersion = Number(row.payload.checklistVersion || 0);
         const serverUser = normalizeUserPayload(row.payload);
         // 최초 자동 연결 시 기존 로컬 데이터가 사라지지 않도록 합집합 병합 보호
+        // 또한 서버가 구버전 체크리스트(< v2)이면 로컬 v2 상태가 덮어써지지 않도록 병합
         let nextUser = serverUser;
         let shouldPushMerged = false;
-        if (isFirstSync && hasLocalUserData(state.user)) {
+        if ((isFirstSync || serverVersion < CURRENT_CHECKLIST_VERSION) && hasLocalUserData(state.user)) {
           nextUser = mergeUserStates(serverUser, state.user);
           shouldPushMerged = JSON.stringify(nextUser) !== JSON.stringify(serverUser);
         }
@@ -880,6 +1413,39 @@
     return `${Number(yen).toLocaleString("ko-KR")}엔`;
   }
 
+  function formatLimitDiff(diffYen) {
+    const absText = Math.abs(Math.round(diffYen)).toLocaleString("ko-KR");
+    if (diffYen > 0) {
+      return { cls: "limit-over", text: `+${absText}엔 초과` };
+    }
+    return { cls: "limit-ok", text: `한도 내 (여유 ${absText}엔)` };
+  }
+
+  function buildHousingLimitHtml(rentYen, totalYen, opts = {}) {
+    const rYen = Number(rentYen);
+    if (!Number.isFinite(rYen) || rYen <= 0) return "";
+    const tYenRaw = Number(totalYen);
+    const tYen = Number.isFinite(tYenRaw) && tYenRaw > 0 ? tYenRaw : rYen;
+    const rentRes = formatLimitDiff(rYen - HOUSING_LIMIT_YEN);
+    const totalRes = formatLimitDiff(tYen - HOUSING_LIMIT_YEN);
+    const boxCls = opts.variant === "compare" ? "compare-limit-box" : "card-limit-box";
+    const subTag = opts.subLabel ? ` <span class="limit-sub-tag">${escapeHtml(opts.subLabel)}</span>` : "";
+    return `
+      <div class="${boxCls}">
+        <div class="limit-head">한도 ${HOUSING_LIMIT_YEN.toLocaleString("ko-KR")}엔 기준${subTag}</div>
+        <div class="limit-line">
+          <span class="limit-label">월세만</span>
+          <strong class="${rentRes.cls}">${escapeHtml(rentRes.text)}</strong>
+        </div>
+        <div class="limit-line">
+          <span class="limit-label">월세+관리비</span>
+          <strong class="${totalRes.cls}">${escapeHtml(totalRes.text)}</strong>
+        </div>
+        <div class="limit-caveat">관리비 포함 여부 확인 필요</div>
+      </div>
+    `;
+  }
+
   function renderPropertyList() {
     const listEl = document.getElementById("property-list");
     const summaryEl = document.getElementById("property-summary");
@@ -939,6 +1505,16 @@
         const bTypes = b.is_custom
           ? []
           : (b.building_types && b.building_types.length ? b.building_types : (b.building_type ? [b.building_type] : []));
+        const repRoom = mRooms
+          ? [...mRooms].sort((x, y) => (Number(x.rent_man ?? 999) - Number(y.rent_man ?? 999)))[0]
+          : (b.rooms && b.rooms[0]) || b;
+        const repRentYen = repRoom.rent_yen || Math.round(Number(repRoom.rent_man ?? b.min_rent_man ?? 0) * 10000);
+        const repMgmtYen = Number(repRoom.management_fee_yen || 0);
+        const repTotalYen = repRoom.total_monthly_yen || (repRentYen + repMgmtYen);
+        const limitHtml = buildHousingLimitHtml(repRentYen, repTotalYen, {
+          variant: "card",
+          subLabel: b.min_rent_man !== b.max_rent_man ? "최저가 기준" : "",
+        });
 
         return `
           <article class="property-card ${isSelected ? "is-selected" : ""}" role="listitem" data-building-id="${escapeHtml(b.building_id)}">
@@ -952,6 +1528,7 @@
               <span class="price-main">${escapeHtml(formatRentRange(b))}</span>
               <span class="price-sub">${b.structure ? escapeHtml(b.structure) : `${b.estimated_floors || 2}층 추정`}</span>
             </div>
+            ${limitHtml}
             <div class="card-info">
               <span>${escapeHtml(layoutStr)}</span>
             </div>
@@ -2226,24 +2803,44 @@
     return [...DEFAULT_TASKS, ...state.user.customTasks];
   }
 
+  function calcDdayText(dateStr) {
+    if (!dateStr) return "미정";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(`${dateStr}T00:00:00`);
+    const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    if (Number.isNaN(diffDays)) return "미정";
+    if (diffDays > 0) return `D-${diffDays}`;
+    if (diffDays === 0) return "D-DAY";
+    return `D+${Math.abs(diffDays)}`;
+  }
+
   function updateDday() {
     const badge = document.getElementById("dday-badge");
     const input = document.getElementById("target-date-input");
-    if (!badge || !input) return;
-    input.value = state.user.targetDate || "2027-04-01";
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const target = new Date(`${input.value}T00:00:00`);
-    const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
-    if (Number.isNaN(diffDays)) {
-      badge.textContent = "날짜 설정";
-    } else if (diffDays > 0) {
-      badge.textContent = `D-${diffDays}`;
-    } else if (diffDays === 0) {
-      badge.textContent = "D-DAY";
-    } else {
-      badge.textContent = `D+${Math.abs(diffDays)}`;
+    if (badge && input) {
+      input.value = state.user.targetDate || "2027-04-01";
+      badge.textContent = calcDdayText(input.value);
     }
+
+    const sBadge = document.getElementById("spouse-dday-badge");
+    const sInput = document.getElementById("spouse-date-input");
+    const clearBtn = document.getElementById("btn-clear-spouse-date");
+    const sDate = state.user.spouseTargetDate || "";
+    if (sInput) sInput.value = sDate;
+    if (sBadge) {
+      const txt = calcDdayText(sDate);
+      sBadge.textContent = txt === "미정" ? "배우자 합류 미정" : `배우자 합류 ${txt}`;
+      sBadge.classList.toggle("dday-badge-tbd", txt === "미정");
+    }
+    if (clearBtn) clearBtn.hidden = !sDate;
+  }
+
+  function getSourceBadgeClass(source) {
+    if (source === "회사자료 25.08") return "badge-source-company";
+    if (source === "확인 필요") return "badge-source-check";
+    if (source === "생활 팁") return "badge-source-tip";
+    return "";
   }
 
   function renderPrepChecklist() {
@@ -2261,13 +2858,13 @@
 
     const miniGrid = document.getElementById("phase-mini-grid");
     if (miniGrid) {
-      miniGrid.innerHTML = PHASES.map((ph) => {
-        const pTasks = allTasks.filter((t) => t.phase === ph.id);
-        const pDone = pTasks.filter((t) => state.user.checkedTasks[t.id]).length;
+      miniGrid.innerHTML = TRACKS.map((tr) => {
+        const tTasks = allTasks.filter((t) => (t.track || inferTrackFromPhase(t.phase)) === tr.id);
+        const tDone = tTasks.filter((t) => state.user.checkedTasks[t.id]).length;
         return `
-          <div class="phase-mini-card">
-            <strong>${escapeHtml(ph.title.replace(/^\d+단계:\s*/, ""))}</strong>
-            <span>${pDone} / ${pTasks.length}</span>
+          <div class="phase-mini-card phase-mini-track-${escapeHtml(tr.id)}">
+            <strong>${escapeHtml(tr.title)}</strong>
+            <span>${tDone} / ${tTasks.length}</span>
           </div>
         `;
       }).join("");
@@ -2277,66 +2874,103 @@
     if (!container) return;
 
     const visibleTasks = allTasks.filter((t) => {
+      const tr = t.track || inferTrackFromPhase(t.phase);
+      if (state.prepFilters.track !== "ALL" && tr !== state.prepFilters.track) return false;
+      if (state.prepFilters.source !== "ALL" && t.source !== state.prepFilters.source) return false;
       if (state.prepFilters.category !== "ALL" && t.category !== state.prepFilters.category) return false;
       if (state.prepFilters.owner !== "ALL" && t.owner !== state.prepFilters.owner) return false;
       if (state.prepFilters.onlyUndone && state.user.checkedTasks[t.id]) return false;
       return true;
     });
 
-    container.innerHTML = PHASES.map((ph) => {
-      const pTasks = visibleTasks.filter((t) => t.phase === ph.id);
-      if (pTasks.length === 0) return "";
-      const pDone = pTasks.filter((t) => state.user.checkedTasks[t.id]).length;
-      const collapsed = !!state.collapsedPhases[ph.id];
+    const spouseDateLabel = state.user.spouseTargetDate ? state.user.spouseTargetDate : "미정";
+    const tracksHtml = TRACKS.map((tr) => {
+      const trackPhases = PHASES.filter((ph) => ph.track === tr.id);
+      const trackTasks = visibleTasks.filter((t) => (t.track || inferTrackFromPhase(t.phase)) === tr.id);
+      if (trackTasks.length === 0) return "";
+      const trackDone = trackTasks.filter((t) => state.user.checkedTasks[t.id]).length;
+      const datePill =
+        tr.id === "A"
+          ? `<span class="track-date-pill">목표일 ${escapeHtml(state.user.targetDate || "2027-04-01")}</span>`
+          : tr.id === "B"
+          ? `<span class="track-date-pill ${state.user.spouseTargetDate ? "" : "is-tbd"}">합류일 ${escapeHtml(spouseDateLabel)}</span>`
+          : `<span class="track-date-pill is-ref">참고</span>`;
+
+      const phasesHtml = trackPhases.map((ph) => {
+        const pTasks = trackTasks.filter((t) => t.phase === ph.id);
+        if (pTasks.length === 0) return "";
+        const pDone = pTasks.filter((t) => state.user.checkedTasks[t.id]).length;
+        const collapsed = !!state.collapsedPhases[ph.id];
+
+        return `
+          <section class="phase-section">
+            <button type="button" class="phase-header" data-phase-toggle="${ph.id}" aria-expanded="${!collapsed}">
+              <div class="phase-title-wrap">
+                <h4>${escapeHtml(ph.title)}</h4>
+                <p>${escapeHtml(ph.desc)}</p>
+              </div>
+              <span class="phase-count">${pDone} / ${pTasks.length} ${collapsed ? "▸" : "▾"}</span>
+            </button>
+            ${
+              collapsed
+                ? ""
+                : `<div class="phase-list">
+                    ${pTasks
+                      .map((t) => {
+                        const checked = !!state.user.checkedTasks[t.id];
+                        const note = state.user.taskNotes[t.id] || "";
+                        const srcCls = getSourceBadgeClass(t.source);
+                        return `
+                          <div class="task-row ${checked ? "is-done" : ""}">
+                            <div class="task-main">
+                              <input type="checkbox" class="task-checkbox" data-task-id="${escapeHtml(t.id)}" ${checked ? "checked" : ""} aria-label="${escapeHtml(t.title)}" />
+                              <div class="task-content">
+                                <div class="task-title">${escapeHtml(t.title)}</div>
+                                ${t.tip ? `<div class="task-tip">${escapeHtml(t.tip)}</div>` : ""}
+                                <div class="task-badges">
+                                  ${t.source ? `<span class="mini-badge ${srcCls}">${escapeHtml(t.source)}</span>` : ""}
+                                  <span class="mini-badge badge-cat">${escapeHtml(t.category)}</span>
+                                  <span class="mini-badge badge-owner-${escapeHtml(t.owner)}">${escapeHtml(t.owner)}</span>
+                                  ${t.is_custom ? `<span class="mini-badge mini-badge-custom">직접 추가</span>` : ""}
+                                </div>
+                              </div>
+                              ${
+                                t.is_custom
+                                  ? `<button type="button" class="task-delete-btn" data-delete-task="${escapeHtml(t.id)}" aria-label="항목 삭제">🗑</button>`
+                                  : ""
+                              }
+                            </div>
+                            <div class="task-note-row">
+                              <input type="text" class="task-note-input" data-task-note="${escapeHtml(t.id)}" value="${escapeHtml(note)}" placeholder="메모 남기기 (발급처, 일정, 담당자 등)" />
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </section>
+        `;
+      }).join("");
 
       return `
-        <section class="phase-section">
-          <button type="button" class="phase-header" data-phase-toggle="${ph.id}" aria-expanded="${!collapsed}">
-            <div class="phase-title-wrap">
-              <h3>${escapeHtml(ph.title)}</h3>
-              <p>${escapeHtml(ph.desc)}</p>
+        <div class="prep-track-group ${tr.id === "common" ? "prep-track-ref" : ""}">
+          <div class="prep-track-header">
+            <div class="prep-track-title-wrap">
+              <h3>${escapeHtml(tr.title)}</h3>
+              <p>${escapeHtml(tr.subtitle)}</p>
             </div>
-            <span class="phase-count">${pDone} / ${pTasks.length} ${collapsed ? "▸" : "▾"}</span>
-          </button>
-          ${
-            collapsed
-              ? ""
-              : `<div class="phase-list">
-                  ${pTasks
-                    .map((t) => {
-                      const checked = !!state.user.checkedTasks[t.id];
-                      const note = state.user.taskNotes[t.id] || "";
-                      return `
-                        <div class="task-row ${checked ? "is-done" : ""}">
-                          <div class="task-main">
-                            <input type="checkbox" class="task-checkbox" data-task-id="${escapeHtml(t.id)}" ${checked ? "checked" : ""} aria-label="${escapeHtml(t.title)}" />
-                            <div class="task-content">
-                              <div class="task-title">${escapeHtml(t.title)}</div>
-                              ${t.tip ? `<div class="task-tip">${escapeHtml(t.tip)}</div>` : ""}
-                              <div class="task-badges">
-                                <span class="mini-badge badge-cat">${escapeHtml(t.category)}</span>
-                                <span class="mini-badge badge-owner-${escapeHtml(t.owner)}">${escapeHtml(t.owner)}</span>
-                                ${t.is_custom ? `<span class="mini-badge mini-badge-custom">직접 추가</span>` : ""}
-                              </div>
-                            </div>
-                            ${
-                              t.is_custom
-                                ? `<button type="button" class="task-delete-btn" data-delete-task="${escapeHtml(t.id)}" aria-label="항목 삭제">🗑</button>`
-                                : ""
-                            }
-                          </div>
-                          <div class="task-note-row">
-                            <input type="text" class="task-note-input" data-task-note="${escapeHtml(t.id)}" value="${escapeHtml(note)}" placeholder="메모 남기기 (발급처, 일정, 담당자 등)" />
-                          </div>
-                        </div>
-                      `;
-                    })
-                    .join("")}
-                </div>`
-          }
-        </section>
+            <div class="prep-track-meta">
+              ${datePill}
+              <span class="phase-count">${trackDone} / ${trackTasks.length}</span>
+            </div>
+          </div>
+          <div class="prep-track-phases">${phasesHtml}</div>
+        </div>
       `;
-    }).join("") || `<div class="empty-state">조건에 해당하는 준비 항목이 없습니다.</div>`;
+    }).join("");
+
+    container.innerHTML = tracksHtml || `<div class="empty-state">조건에 해당하는 준비 항목이 없습니다.</div>`;
 
     container.querySelectorAll("[data-phase-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2733,6 +3367,7 @@
             ${makeRow("월세 · 비용", (it) => `
               <span class="compare-price-main">${escapeHtml(formatMan(it.rent_man))}</span>
               <span class="compare-price-sub">관리비 ${escapeHtml(formatYen(it.management_fee_yen))} · 월합계 ${escapeHtml(formatYen(it.total_monthly_yen))}</span>
+              ${buildHousingLimitHtml(Math.round(Number(it.rent_man || 0) * 10000), it.total_monthly_yen, { variant: "compare" })}
               <span class="compare-price-sub">시키킨 ${escapeHtml(it.deposit || "−")} / 레이킨 ${escapeHtml(it.key_money || "−")}</span>
               <span class="compare-price-sub">주차: ${escapeHtml(it.parking || "−")}</span>
             `)}
@@ -2806,6 +3441,7 @@
                     <span class="mini-badge mini-badge-type">${escapeHtml(it.building_type || "")}</span>
                   </div>
                   <span class="compare-price-main">${escapeHtml(formatMan(it.rent_man))} <small style="font-size:12px;font-weight:500;color:#64748b;">(관리비 ${escapeHtml(formatYen(it.management_fee_yen))} · 월합계 ${escapeHtml(formatYen(it.total_monthly_yen))})</small></span>
+                  ${buildHousingLimitHtml(Math.round(Number(it.rent_man || 0) * 10000), it.total_monthly_yen, { variant: "compare" })}
                 </div>
                 <div class="compare-card-specs">
                   <div class="compare-card-spec"><span>일본어 주소</span><strong>${escapeHtml(it.address_ja || "미상")}</strong></div>
@@ -3243,7 +3879,31 @@
     document.getElementById("target-date-input")?.addEventListener("change", (e) => {
       state.user.targetDate = e.target.value;
       saveUserState();
-      updateDday();
+      renderPrepChecklist();
+    });
+    document.getElementById("spouse-date-input")?.addEventListener("change", (e) => {
+      state.user.spouseTargetDate = e.target.value;
+      saveUserState();
+      renderPrepChecklist();
+    });
+    document.getElementById("btn-clear-spouse-date")?.addEventListener("click", () => {
+      state.user.spouseTargetDate = "";
+      saveUserState();
+      renderPrepChecklist();
+    });
+    document.querySelectorAll("#prep-track-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.prepFilters.track = chip.dataset.track;
+        document.querySelectorAll("#prep-track-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        renderPrepChecklist();
+      });
+    });
+    document.querySelectorAll("#prep-source-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.prepFilters.source = chip.dataset.source;
+        document.querySelectorAll("#prep-source-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        renderPrepChecklist();
+      });
     });
     document.querySelectorAll("#prep-category-chips .chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -3269,11 +3929,14 @@
     document.getElementById("add-task-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const phase = String(fd.get("phase") || "a_3m");
       state.user.customTasks.push({
         id: `ct_${Date.now()}`,
+        track: inferTrackFromPhase(phase),
+        source: "",
         title: String(fd.get("title") || "").trim(),
-        phase: String(fd.get("phase") || "p1"),
-        category: String(fd.get("category") || "미토 현지정착"),
+        phase,
+        category: String(fd.get("category") || "현지정착"),
         owner: String(fd.get("owner") || "공통"),
         tip: String(fd.get("tip") || "").trim(),
         is_custom: true,
@@ -3354,6 +4017,8 @@
         propertyNotes: {},
         customBuildings: [],
         targetDate: "2027-04-01",
+        spouseTargetDate: "",
+        checklistVersion: CURRENT_CHECKLIST_VERSION,
         checkedTasks: {},
         taskNotes: {},
         customTasks: [],

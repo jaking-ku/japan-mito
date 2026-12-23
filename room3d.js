@@ -16,6 +16,7 @@
   let currentFloorFilter = 1; // 1 | 2 | "all"
   let cutawayWalls = true;
   let showFurniture = true;
+  let showLabels = window.innerWidth >= 768;
   let activeRoomId = null;
   let floorGroups = [];
   let floorFloorMeshes = [];
@@ -554,8 +555,11 @@
     const isTwo = currentModel.has_two_floors && currentFloorFilter === "all";
     const f = currentModel.floors.find((x) => x.level === currentFloorFilter) || currentModel.floors[0];
     const span = Math.max(f.width, f.depth);
+    const aspectFactor = camera && camera.aspect < 1.15 ? 1.15 : 1.0;
     const yOff = currentModel.has_two_floors && currentFloorFilter === 2 ? FLOOR_GAP : 0;
-    const eye = isTwo ? [span * 1.15, span * 0.95 + FLOOR_GAP, span * 1.15] : [span * 0.78, span * 0.88, span * 0.85];
+    const eye = isTwo
+      ? [span * 1.15 * aspectFactor, span * 0.95 * aspectFactor + FLOOR_GAP, span * 1.15 * aspectFactor]
+      : [span * 0.78 * aspectFactor, span * 0.88 * aspectFactor, span * 0.85 * aspectFactor];
     const target = isTwo ? [0, FLOOR_GAP * 0.55, 0] : [0, yOff + 0.5, 0];
     setCameraGoal(eye, target, 600);
     activeRoomId = null;
@@ -690,6 +694,13 @@
     }
   }
 
+  function updateLabelButton() {
+    const btn = document.getElementById("btn-room3d-labels");
+    if (!btn) return;
+    btn.classList.toggle("is-active", showLabels);
+    btn.textContent = showLabels ? "라벨 ON" : "라벨 OFF";
+  }
+
   function updateFloorButtons() {
     document.querySelectorAll("#room3d-floor-btns .room3d-tool-btn").forEach((b) => {
       const val = b.dataset.floor === "all" ? "all" : Number(b.dataset.floor);
@@ -709,7 +720,8 @@
       : photos.slice(0, 6).map((_, i) => i).filter((i) => i !== fpIdx);
 
     const uniqueIndices = Array.from(new Set(targetIndices)).filter((i) => photos[i]);
-    const headerTitle = room ? `${room.name} (${room.jo}조) 실제 사진` : "대표 실내 사진";
+    const roomJoText = room && room.jo && !String(room.name || "").includes("조") ? ` (${room.jo}조)` : "";
+    const headerTitle = room ? `${room.name}${roomJoText} 실제 사진` : "대표 실내 사진";
 
     panel.innerHTML = `
       <div class="room3d-side-section">
@@ -788,13 +800,69 @@
     });
   }
 
+  function rectsOverlap(a, b) {
+    return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  }
+
+  const ROOM_LABEL_PRIORITY = {
+    ldk: 0,
+    kitchen: 1,
+    bed: 2,
+    tatami: 3,
+    bath: 4,
+    entry: 5,
+    balcony: 6,
+  };
+
   function updateHotspots() {
     const wrap = document.getElementById("room3d-canvas-wrap");
-    if (!wrap || !camera) return;
+    if (!wrap || !camera || !currentModel) return;
     const width = wrap.clientWidth;
     const height = wrap.clientHeight;
     if (!width || !height) return;
-    for (const h of hotspotEntries) {
+
+    const wrapRect = wrap.getBoundingClientRect();
+    const blocked = [];
+    const padEl = document.getElementById("room3d-move-pad");
+    if (padEl && padEl.offsetParent !== null) {
+      const pr = padEl.getBoundingClientRect();
+      if (pr.width > 0 && pr.height > 0) {
+        blocked.push([
+          pr.left - wrapRect.left - 6,
+          pr.top - wrapRect.top - 6,
+          pr.right - wrapRect.left + 6,
+          pr.bottom - wrapRect.top + 6,
+        ]);
+      }
+    }
+    const hintEl = wrap.querySelector(".room3d-hint");
+    if (hintEl && hintEl.offsetParent !== null) {
+      const hr = hintEl.getBoundingClientRect();
+      if (hr.width > 0 && hr.height > 0) {
+        blocked.push([
+          hr.left - wrapRect.left - 4,
+          hr.top - wrapRect.top - 4,
+          hr.right - wrapRect.left + 4,
+          hr.bottom - wrapRect.top + 4,
+        ]);
+      }
+    }
+
+    const candidates = [...hotspotEntries].sort((a, b) => {
+      const aAct = a.room.id === activeRoomId ? 0 : 1;
+      const bAct = b.room.id === activeRoomId ? 0 : 1;
+      if (aAct !== bAct) return aAct - bAct;
+      const aPri = ROOM_LABEL_PRIORITY[a.room.type] ?? 10;
+      const bPri = ROOM_LABEL_PRIORITY[b.room.type] ?? 10;
+      if (aPri !== bPri) return aPri - bPri;
+      return (b.room.w * b.room.d) - (a.room.w * a.room.d);
+    });
+
+    for (const h of candidates) {
+      if (!showLabels && h.room.id !== activeRoomId) {
+        h.el.style.display = "none";
+        continue;
+      }
       const floorOk = !currentModel.has_two_floors || currentFloorFilter === "all" || currentFloorFilter === h.level;
       if (!floorOk) {
         h.el.style.display = "none";
@@ -807,12 +875,22 @@
       }
       const x = (p.x * 0.5 + 0.5) * width;
       const y = (-p.y * 0.5 + 0.5) * height;
-      if (x < -40 || x > width + 40 || y < -20 || y > height + 20) {
+      if (x < 0 || x > width || y < 0 || y > height) {
         h.el.style.display = "none";
         continue;
       }
       h.el.style.display = "inline-flex";
+      const rw = h.el.offsetWidth || 68;
+      const rh = h.el.offsetHeight || 22;
+      const rect = [x - rw / 2 - 4, y - rh / 2 - 4, x + rw / 2 + 4, y + rh / 2 + 4];
+      const outOfBounds = rect[0] < 2 || rect[1] < 2 || rect[2] > width - 2 || rect[3] > height - 2;
+      const collides = outOfBounds || blocked.some((b) => rectsOverlap(rect, b));
+      if (collides) {
+        h.el.style.display = "none";
+        continue;
+      }
       h.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      blocked.push(rect);
     }
   }
 
@@ -832,6 +910,18 @@
     if (controls) controls.update();
     if (renderer && scene && camera) renderer.render(scene, camera);
     updateHotspots();
+  }
+
+  function syncRendererSize() {
+    const wrap = document.getElementById("room3d-canvas-wrap");
+    if (!wrap || !renderer || !camera) return;
+    const width = wrap.clientWidth;
+    const height = wrap.clientHeight;
+    if (!width || !height) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
   }
 
   function ensureRenderer() {
@@ -905,18 +995,16 @@
         }
       });
     }
-    renderer.setSize(Math.max(1, wrap.clientWidth), Math.max(1, wrap.clientHeight), false);
+    syncRendererSize();
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
     if (!resizeObserver) {
       resizeObserver = new ResizeObserver(() => {
-        if (!renderer || !camera || !wrap.clientWidth || !wrap.clientHeight) return;
-        camera.aspect = wrap.clientWidth / wrap.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+        syncRendererSize();
       });
       resizeObserver.observe(wrap);
+      window.addEventListener("resize", syncRendererSize);
     }
     return true;
   }
@@ -972,6 +1060,10 @@
       e.currentTarget.classList.toggle("is-active", showFurniture);
       e.currentTarget.textContent = showFurniture ? "가구 ON" : "가구 OFF";
       for (const fg of furnitureGroups) fg.visible = showFurniture;
+    });
+    document.getElementById("btn-room3d-labels")?.addEventListener("click", () => {
+      showLabels = !showLabels;
+      updateLabelButton();
     });
     document.querySelectorAll("#room3d-floor-btns .room3d-tool-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1053,12 +1145,14 @@
     currentCompareItem = cmpMap[resolvedId] || { photos: [] };
     currentFloorFilter = 1;
     activeRoomId = null;
+    showLabels = window.innerWidth >= 768;
 
     const dlg = document.getElementById("room3d-dialog");
     if (!dlg) return;
     if (!dlg.open) dlg.showModal();
 
     bindUiEventsOnce();
+    updateLabelButton();
     populateSelect(resolvedId);
 
     const floorBtns = document.getElementById("room3d-floor-btns");
@@ -1078,6 +1172,10 @@
     // 기본: LDK 방 사진 노출, 카메라는 조감도
     const firstLdk = model.floors[0].rooms.find((r) => r.type === "ldk") || model.floors[0].rooms[0];
     renderSidePhotos(firstLdk);
+    requestAnimationFrame(() => {
+      syncRendererSize();
+      setOverviewCamera();
+    });
     setOverviewCamera();
 
     cancelAnimationFrame(animId);
