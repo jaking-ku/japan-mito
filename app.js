@@ -81,6 +81,7 @@
     compareData: null,
     compareFilter: "all",
     compareMode: "table",
+    compareSelectedIds: null, // null = 현재 필터 대상 전체 선택
     lightbox: {
       title: "",
       photos: [],
@@ -2300,30 +2301,86 @@
     if (el) el.textContent = String(getCompareUnionIds().length);
   }
 
-  function getCompareItems() {
+  let syncScrollLock = false;
+
+  function getCompareAllCandidates() {
     const pinnedList = (state.compareData && state.compareData.pinned_building_ids) || [];
     const pinnedSet = new Set(pinnedList);
     const favSet = new Set(state.user.favorites || []);
-    const unionIds = getCompareUnionIds();
-
-    let targetIds = unionIds;
-    if (state.compareFilter === "fav") {
-      targetIds = unionIds.filter((id) => favSet.has(id));
-    } else if (state.compareFilter === "pinned") {
-      targetIds = pinnedList;
-    }
-
+    const baseItems = (state.compareData && state.compareData.items) || [];
+    const baseIds = baseItems.map((x) => x.building_id);
+    const orderedIds = Array.from(new Set([...baseIds, ...pinnedList, ...(state.user.favorites || [])]));
     const detailMap = (state.compareData && state.compareData.by_building_id) || {};
     const bMap = new Map(getAllBuildings().map((b) => [b.building_id, b]));
-    const items = [];
-    for (const id of targetIds) {
+    const list = [];
+    let num = 0;
+    for (const id of orderedIds) {
+      let item = null;
       if (detailMap[id]) {
-        items.push({ ...detailMap[id], is_pinned: pinnedSet.has(id), is_fav: favSet.has(id) });
+        item = { ...detailMap[id], is_pinned: pinnedSet.has(id), is_fav: favSet.has(id) };
       } else if (bMap.has(id)) {
-        items.push({ ...buildFallbackCompareItem(bMap.get(id), pinnedSet), is_fav: favSet.has(id) });
+        item = { ...buildFallbackCompareItem(bMap.get(id), pinnedSet), is_fav: favSet.has(id) };
+      }
+      if (item) {
+        num += 1;
+        item.compareNo = num;
+        list.push(item);
       }
     }
-    return items;
+    return list;
+  }
+
+  function getComparePoolItems() {
+    const all = getCompareAllCandidates();
+    if (state.compareFilter === "fav") return all.filter((it) => it.is_fav);
+    if (state.compareFilter === "pinned") return all.filter((it) => it.is_pinned);
+    return all;
+  }
+
+  function getCompareItems() {
+    const pool = getComparePoolItems();
+    if (state.compareSelectedIds === null) return pool;
+    return pool.filter((it) => state.compareSelectedIds.has(it.building_id));
+  }
+
+  function renderComparePicker(pool, selectedItems) {
+    const titleEl = document.getElementById("compare-picker-title");
+    const listEl = document.getElementById("compare-picker-list");
+    if (titleEl) {
+      titleEl.textContent = `비교할 매물 선택 (${selectedItems.length} / ${pool.length}곳 선택됨)`;
+    }
+    if (!listEl) return;
+    if (!pool.length) {
+      listEl.innerHTML = `<span class="muted" style="font-size:12px;">현재 필터에 해당하는 매물이 없습니다.</span>`;
+      return;
+    }
+    const selSet = new Set(selectedItems.map((it) => it.building_id));
+    listEl.innerHTML = pool
+      .map((it) => {
+        const checked = selSet.has(it.building_id);
+        return `
+          <label class="compare-pick-item ${checked ? "is-checked" : ""}" title="${escapeHtml(it.building_name)}">
+            <input type="checkbox" data-compare-pick="${escapeHtml(it.building_id)}" ${checked ? "checked" : ""} />
+            <span class="compare-no-badge">#${it.compareNo}</span>
+            <span class="compare-pick-name">${escapeHtml(it.building_name)}</span>
+            <span class="compare-pick-rent">${escapeHtml(formatMan(it.rent_man))}</span>
+          </label>`;
+      })
+      .join("");
+  }
+
+  function syncCompareTopScrollbar(showBar) {
+    const stickyBar = document.getElementById("compare-sticky-scroll");
+    const topScroll = document.getElementById("compare-top-scroll");
+    const topInner = document.getElementById("compare-top-scroll-inner");
+    const tableWrap = document.getElementById("compare-table-wrap");
+    if (!stickyBar || !topScroll || !topInner || !tableWrap) return;
+    stickyBar.hidden = !showBar;
+    if (!showBar) return;
+    const table = tableWrap.querySelector(".compare-table");
+    const scrollW = table ? table.scrollWidth : tableWrap.scrollWidth;
+    topInner.style.width = `${scrollW}px`;
+    topScroll.scrollLeft = tableWrap.scrollLeft;
   }
 
   function renderFeatureTagsHtml(features) {
@@ -2335,7 +2392,9 @@
 
   function renderCompareView() {
     updateCompareBadge();
+    const pool = getComparePoolItems();
     const items = getCompareItems();
+    renderComparePicker(pool, items);
     const statsEl = document.getElementById("compare-stats");
     const tableWrap = document.getElementById("compare-table-wrap");
     const cardsWrap = document.getElementById("compare-cards-wrap");
@@ -2344,7 +2403,7 @@
     const totalPhotos = items.reduce((acc, it) => acc + (it.photos ? it.photos.length : 0), 0);
     if (statsEl) {
       statsEl.innerHTML = `
-        <span class="compare-stat-pill">비교 ${items.length}곳</span>
+        <span class="compare-stat-pill">선택 ${items.length} / ${pool.length}곳</span>
         <span class="compare-stat-pill">사진 총 ${totalPhotos}장</span>
       `;
     }
@@ -2353,9 +2412,13 @@
     cardsWrap.hidden = state.compareMode !== "cards";
 
     if (items.length === 0) {
-      const emptyHtml = `<div class="empty-state">표시할 비교 매물이 없습니다. 지도에서 매물을 찜(★)하거나 필터를 "전체 비교"로 바꿔 주세요.</div>`;
+      const msg = pool.length === 0
+        ? `표시할 비교 매물이 없습니다. 지도에서 매물을 찜(★)하거나 필터를 "전체 비교"로 바꿔 주세요.`
+        : `비교할 매물을 위 체크박스에서 1곳 이상 선택해 주세요.`;
+      const emptyHtml = `<div class="empty-state">${msg}</div>`;
       tableWrap.innerHTML = emptyHtml;
       cardsWrap.innerHTML = emptyHtml;
+      syncCompareTopScrollbar(false);
       return;
     }
 
@@ -2366,6 +2429,13 @@
           const note = state.user.propertyNotes[it.building_id] || "";
           return `
             <th class="compare-col-head" scope="col">
+              <div class="compare-head-top-row">
+                <span class="compare-no-badge">#${it.compareNo}</span>
+                <label class="compare-inline-check">
+                  <input type="checkbox" data-compare-pick="${escapeHtml(it.building_id)}" checked />
+                  <span>비교</span>
+                </label>
+              </div>
               <button type="button" class="compare-photo-btn" data-open-lightbox="${escapeHtml(it.building_id)}" data-photo-idx="0" aria-label="${escapeHtml(it.building_name)} 사진 모두 보기">
                 ${
                   thumb
@@ -2445,7 +2515,9 @@
           </tbody>
         </table>
       `;
+      requestAnimationFrame(() => syncCompareTopScrollbar(true));
     } else {
+      syncCompareTopScrollbar(false);
       cardsWrap.innerHTML = items
         .map((it) => {
           const photos = it.photos || [];
@@ -2470,6 +2542,13 @@
               }
               <div class="compare-card-body">
                 <div>
+                  <div class="compare-head-top-row" style="margin-bottom:4px;">
+                    <span class="compare-no-badge">#${it.compareNo}</span>
+                    <label class="compare-inline-check">
+                      <input type="checkbox" data-compare-pick="${escapeHtml(it.building_id)}" checked />
+                      <span>비교 포함</span>
+                    </label>
+                  </div>
                   <h3 class="compare-head-title" style="margin-top:0;font-size:15.5px;">${escapeHtml(it.building_name)}</h3>
                   <div class="compare-head-badges">
                     ${it.is_pinned ? `<span class="mini-badge mini-badge-pinned">요청 후보</span>` : ""}
@@ -3040,6 +3119,7 @@
     document.querySelectorAll("#compare-filter-chips .chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         state.compareFilter = chip.dataset.compareFilter;
+        state.compareSelectedIds = null;
         document.querySelectorAll("#compare-filter-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
         renderCompareView();
       });
@@ -3050,6 +3130,54 @@
         document.querySelectorAll("#compare-mode-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
         renderCompareView();
       });
+    });
+    document.getElementById("btn-compare-select-all")?.addEventListener("click", () => {
+      state.compareSelectedIds = null;
+      renderCompareView();
+    });
+    document.getElementById("btn-compare-clear-all")?.addEventListener("click", () => {
+      state.compareSelectedIds = new Set();
+      renderCompareView();
+    });
+    document.getElementById("compare-workspace")?.addEventListener("change", (e) => {
+      const cb = e.target.closest("[data-compare-pick]");
+      if (!cb) return;
+      const bid = cb.dataset.comparePick;
+      if (state.compareSelectedIds === null) {
+        state.compareSelectedIds = new Set(getComparePoolItems().map((it) => it.building_id));
+      }
+      if (cb.checked) state.compareSelectedIds.add(bid);
+      else state.compareSelectedIds.delete(bid);
+      renderCompareView();
+    });
+    const topScrollEl = document.getElementById("compare-top-scroll");
+    const tableWrapEl = document.getElementById("compare-table-wrap");
+    topScrollEl?.addEventListener("scroll", () => {
+      if (syncScrollLock || !tableWrapEl) return;
+      syncScrollLock = true;
+      tableWrapEl.scrollLeft = topScrollEl.scrollLeft;
+      requestAnimationFrame(() => {
+        syncScrollLock = false;
+      });
+    });
+    tableWrapEl?.addEventListener("scroll", () => {
+      if (syncScrollLock || !topScrollEl) return;
+      syncScrollLock = true;
+      topScrollEl.scrollLeft = tableWrapEl.scrollLeft;
+      requestAnimationFrame(() => {
+        syncScrollLock = false;
+      });
+    });
+    document.getElementById("btn-compare-scroll-left")?.addEventListener("click", () => {
+      tableWrapEl?.scrollBy({ left: -260, behavior: "smooth" });
+    });
+    document.getElementById("btn-compare-scroll-right")?.addEventListener("click", () => {
+      tableWrapEl?.scrollBy({ left: 260, behavior: "smooth" });
+    });
+    window.addEventListener("resize", () => {
+      if (state.activeView === "compare" && state.compareMode === "table") {
+        syncCompareTopScrollbar(getCompareItems().length > 0);
+      }
     });
     document.getElementById("compare-workspace")?.addEventListener("click", (e) => {
       const r3dBtn = e.target.closest("[data-open-room3d]");

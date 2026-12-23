@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261223e" />
+  <link rel="stylesheet" href="./styles.css?v=20261223f" />
 </head>
 <body data-active-view="map">
   <header class="app-header">
@@ -302,6 +302,25 @@
               <button type="button" class="chip" data-compare-mode="cards">사진·카드 보기</button>
             </div>
           </div>
+
+          <div class="compare-picker" id="compare-picker">
+            <div class="compare-picker-head">
+              <span class="compare-picker-title" id="compare-picker-title">비교할 매물 선택</span>
+              <div class="compare-picker-actions">
+                <button type="button" class="link-btn" id="btn-compare-select-all">전체 선택</button>
+                <button type="button" class="link-btn" id="btn-compare-clear-all">선택 해제</button>
+              </div>
+            </div>
+            <div class="compare-picker-list" id="compare-picker-list"></div>
+          </div>
+        </div>
+
+        <div class="compare-sticky-scroll" id="compare-sticky-scroll">
+          <button type="button" class="compare-scroll-btn" id="btn-compare-scroll-left" aria-label="비교표 왼쪽으로 스크롤">◀</button>
+          <div class="compare-top-scroll" id="compare-top-scroll" aria-label="비교표 가로 스크롤바">
+            <div class="compare-top-scroll-inner" id="compare-top-scroll-inner"></div>
+          </div>
+          <button type="button" class="compare-scroll-btn" id="btn-compare-scroll-right" aria-label="비교표 오른쪽으로 스크롤">▶</button>
         </div>
 
         <div id="compare-table-wrap" class="compare-table-wrap"></div>
@@ -646,8 +665,8 @@
   <script src="./secondary_data/mito_properties_data.js"></script>
   <script src="./secondary_data/mito_infra_data.js"></script>
   <script src="./secondary_data/mito_compare_details_data.js"></script>
-  <script src="./secondary_data/mito_room3d_models.js?v=20261223e"></script>
-  <script src="./room3d.js?v=20261223e"></script>
-  <script src="./app.js?v=20261223e"></script>
+  <script src="./secondary_data/mito_room3d_models.js?v=20261223f"></script>
+  <script src="./room3d.js?v=20261223f"></script>
+  <script src="./app.js?v=20261223f"></script>
 </body>
 </html>
