@@ -81,7 +81,6 @@
     compareData: null,
     compareFilter: "all",
     compareMode: "table",
-    compareSelectedIds: null, // null = 현재 필터 대상 전체 선택
     lightbox: {
       title: "",
       photos: [],
@@ -131,6 +130,8 @@
       checkedTasks: {},
       taskNotes: {},
       customTasks: [],
+      compareSelectedIds: null, // null = 전체 선택, string[] = 체크된 매물 ID 배열
+      compareNumbers: {}, // { [building_id]: 영구 고유 번호 }
     },
   };
 
@@ -177,15 +178,7 @@
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        state.user = {
-          favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-          propertyNotes: parsed.propertyNotes || {},
-          customBuildings: Array.isArray(parsed.customBuildings) ? parsed.customBuildings : [],
-          targetDate: parsed.targetDate || "2027-04-01",
-          checkedTasks: parsed.checkedTasks || {},
-          taskNotes: parsed.taskNotes || {},
-          customTasks: Array.isArray(parsed.customTasks) ? parsed.customTasks : [],
-        };
+        state.user = normalizeUserPayload(parsed);
       }
     } catch (e) {
       console.warn("로컬 저장소 불러오기 실패:", e);
@@ -318,6 +311,17 @@
 
   function normalizeUserPayload(raw) {
     const p = raw && typeof raw === "object" ? raw : {};
+    const rawSel = p.compareSelectedIds;
+    const compareSelectedIds = Array.isArray(rawSel)
+      ? Array.from(new Set(rawSel.filter((id) => typeof id === "string")))
+      : null;
+    const compareNumbers = {};
+    if (p.compareNumbers && typeof p.compareNumbers === "object" && !Array.isArray(p.compareNumbers)) {
+      for (const [k, v] of Object.entries(p.compareNumbers)) {
+        const n = Number(v);
+        if (Number.isInteger(n) && n >= 1) compareNumbers[k] = n;
+      }
+    }
     return {
       favorites: Array.isArray(p.favorites) ? p.favorites : [],
       propertyNotes: p.propertyNotes && typeof p.propertyNotes === "object" ? p.propertyNotes : {},
@@ -326,6 +330,8 @@
       checkedTasks: p.checkedTasks && typeof p.checkedTasks === "object" ? p.checkedTasks : {},
       taskNotes: p.taskNotes && typeof p.taskNotes === "object" ? p.taskNotes : {},
       customTasks: Array.isArray(p.customTasks) ? p.customTasks : [],
+      compareSelectedIds,
+      compareNumbers,
     };
   }
 
@@ -336,7 +342,9 @@
       u.customBuildings.length > 0 ||
       Object.keys(u.checkedTasks).length > 0 ||
       Object.keys(u.taskNotes).length > 0 ||
-      u.customTasks.length > 0
+      u.customTasks.length > 0 ||
+      u.compareSelectedIds !== null ||
+      Object.keys(u.compareNumbers).length > 0
     );
   }
 
@@ -361,7 +369,9 @@
     const customBuildings = mergeById(serverUser.customBuildings, localUser.customBuildings, "building_id");
     const customTasks = mergeById(serverUser.customTasks, localUser.customTasks, "id");
     const targetDate = serverUser.targetDate !== "2027-04-01" ? serverUser.targetDate : localUser.targetDate;
-    return { favorites, propertyNotes, customBuildings, targetDate, checkedTasks, taskNotes, customTasks };
+    const compareNumbers = { ...localUser.compareNumbers, ...serverUser.compareNumbers };
+    const compareSelectedIds = serverUser.compareSelectedIds !== null ? serverUser.compareSelectedIds : localUser.compareSelectedIds;
+    return { favorites, propertyNotes, customBuildings, targetDate, checkedTasks, taskNotes, customTasks, compareSelectedIds, compareNumbers };
   }
 
   function updateSyncUI(msgText) {
@@ -967,6 +977,10 @@
     const idx = state.user.favorites.indexOf(buildingId);
     if (idx === -1) {
       state.user.favorites.push(buildingId);
+      ensureCompareNumbers([buildingId], false);
+      if (Array.isArray(state.user.compareSelectedIds) && !state.user.compareSelectedIds.includes(buildingId)) {
+        state.user.compareSelectedIds.push(buildingId);
+      }
       showToast("찜 목록에 추가했습니다.");
     } else {
       state.user.favorites.splice(idx, 1);
@@ -2507,17 +2521,43 @@
 
   let syncScrollLock = false;
 
+  function getOrderedCompareIds() {
+    const pinnedList = (state.compareData && state.compareData.pinned_building_ids) || [];
+    const baseItems = (state.compareData && state.compareData.items) || [];
+    const baseIds = baseItems.map((x) => x.building_id);
+    return Array.from(new Set([...baseIds, ...pinnedList, ...(state.user.favorites || [])]));
+  }
+
+  function ensureCompareNumbers(orderedIds, persist = false) {
+    if (!state.user.compareNumbers || typeof state.user.compareNumbers !== "object") {
+      state.user.compareNumbers = {};
+    }
+    let maxNo = 0;
+    for (const v of Object.values(state.user.compareNumbers)) {
+      const n = Number(v);
+      if (Number.isInteger(n) && n > maxNo) maxNo = n;
+    }
+    let changed = false;
+    for (const id of orderedIds) {
+      if (!state.user.compareNumbers[id]) {
+        maxNo += 1;
+        state.user.compareNumbers[id] = maxNo;
+        changed = true;
+      }
+    }
+    if (changed && persist) saveUserState();
+    return changed;
+  }
+
   function getCompareAllCandidates() {
     const pinnedList = (state.compareData && state.compareData.pinned_building_ids) || [];
     const pinnedSet = new Set(pinnedList);
     const favSet = new Set(state.user.favorites || []);
-    const baseItems = (state.compareData && state.compareData.items) || [];
-    const baseIds = baseItems.map((x) => x.building_id);
-    const orderedIds = Array.from(new Set([...baseIds, ...pinnedList, ...(state.user.favorites || [])]));
+    const orderedIds = getOrderedCompareIds();
+    ensureCompareNumbers(orderedIds, false);
     const detailMap = (state.compareData && state.compareData.by_building_id) || {};
     const bMap = new Map(getAllBuildings().map((b) => [b.building_id, b]));
     const list = [];
-    let num = 0;
     for (const id of orderedIds) {
       let item = null;
       if (detailMap[id]) {
@@ -2526,11 +2566,11 @@
         item = { ...buildFallbackCompareItem(bMap.get(id), pinnedSet), is_fav: favSet.has(id) };
       }
       if (item) {
-        num += 1;
-        item.compareNo = num;
+        item.compareNo = state.user.compareNumbers[id];
         list.push(item);
       }
     }
+    list.sort((a, b) => a.compareNo - b.compareNo);
     return list;
   }
 
@@ -2543,8 +2583,9 @@
 
   function getCompareItems() {
     const pool = getComparePoolItems();
-    if (state.compareSelectedIds === null) return pool;
-    return pool.filter((it) => state.compareSelectedIds.has(it.building_id));
+    if (state.user.compareSelectedIds === null) return pool;
+    const selSet = new Set(state.user.compareSelectedIds);
+    return pool.filter((it) => selSet.has(it.building_id));
   }
 
   function renderComparePicker(pool, selectedItems) {
@@ -3311,6 +3352,8 @@
         checkedTasks: {},
         taskNotes: {},
         customTasks: [],
+        compareSelectedIds: null,
+        compareNumbers: {},
       };
       closeDetailPanel();
       applyFilters();
@@ -3323,7 +3366,6 @@
     document.querySelectorAll("#compare-filter-chips .chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         state.compareFilter = chip.dataset.compareFilter;
-        state.compareSelectedIds = null;
         document.querySelectorAll("#compare-filter-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
         renderCompareView();
       });
@@ -3336,22 +3378,40 @@
       });
     });
     document.getElementById("btn-compare-select-all")?.addEventListener("click", () => {
-      state.compareSelectedIds = null;
+      const poolIds = getComparePoolItems().map((it) => it.building_id);
+      if (state.compareFilter === "all") {
+        state.user.compareSelectedIds = null;
+      } else {
+        const cur = Array.isArray(state.user.compareSelectedIds) ? state.user.compareSelectedIds : [];
+        state.user.compareSelectedIds = Array.from(new Set([...cur, ...poolIds]));
+      }
+      saveUserState();
       renderCompareView();
     });
     document.getElementById("btn-compare-clear-all")?.addEventListener("click", () => {
-      state.compareSelectedIds = new Set();
+      const poolSet = new Set(getComparePoolItems().map((it) => it.building_id));
+      if (state.compareFilter === "all") {
+        state.user.compareSelectedIds = [];
+      } else {
+        const base = state.user.compareSelectedIds === null ? getOrderedCompareIds() : state.user.compareSelectedIds;
+        state.user.compareSelectedIds = base.filter((id) => !poolSet.has(id));
+      }
+      saveUserState();
       renderCompareView();
     });
     document.getElementById("compare-workspace")?.addEventListener("change", (e) => {
       const cb = e.target.closest("[data-compare-pick]");
       if (!cb) return;
       const bid = cb.dataset.comparePick;
-      if (state.compareSelectedIds === null) {
-        state.compareSelectedIds = new Set(getComparePoolItems().map((it) => it.building_id));
-      }
-      if (cb.checked) state.compareSelectedIds.add(bid);
-      else state.compareSelectedIds.delete(bid);
+      const orderedIds = getOrderedCompareIds();
+      ensureCompareNumbers(orderedIds, false);
+      const nextSet = new Set(
+        state.user.compareSelectedIds === null ? orderedIds : state.user.compareSelectedIds
+      );
+      if (cb.checked) nextSet.add(bid);
+      else nextSet.delete(bid);
+      state.user.compareSelectedIds = Array.from(nextSet);
+      saveUserState();
       renderCompareView();
     });
     const topScrollEl = document.getElementById("compare-top-scroll");
@@ -3433,18 +3493,12 @@
     try {
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object") throw new Error("형식 오류");
-      state.user = {
-        favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-        propertyNotes: parsed.propertyNotes || {},
-        customBuildings: Array.isArray(parsed.customBuildings) ? parsed.customBuildings : [],
-        targetDate: parsed.targetDate || "2027-04-01",
-        checkedTasks: parsed.checkedTasks || {},
-        taskNotes: parsed.taskNotes || {},
-        customTasks: Array.isArray(parsed.customTasks) ? parsed.customTasks : [],
-      };
+      state.user = normalizeUserPayload(parsed);
       saveUserState();
       applyFilters();
       renderPrepChecklist();
+      updateCompareBadge();
+      if (state.activeView === "compare") renderCompareView();
       statusEl.textContent = "백업 데이터를 성공적으로 복원했습니다.";
       showToast("데이터 복원 완료");
     } catch {
@@ -3458,6 +3512,7 @@
     bindEvents();
     setMobileTab("map");
     await Promise.all([loadPropertyData(), loadInfraData(), loadCompareData()]);
+    ensureCompareNumbers(getOrderedCompareIds(), false);
     setFiltersCollapsed(window.innerWidth < 960);
     applyFilters();
     renderPrepChecklist();
