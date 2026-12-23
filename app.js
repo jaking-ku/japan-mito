@@ -2647,8 +2647,8 @@
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.viewTarget;
-        setActiveView(target);
         if (target === "prep") setMobileTab("prep");
+        else if (target === "compare") setMobileTab("compare");
         else setMobileTab("map");
       });
     });
