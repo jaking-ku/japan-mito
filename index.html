@@ -50,7 +50,12 @@
             <button type="button" class="btn-fav-filter" id="btn-filter-fav" aria-pressed="false" title="찜한 매물만 보기">
               ★ 찜
             </button>
+            <button type="button" class="btn-filter-toggle" id="btn-toggle-filters" aria-expanded="true" aria-controls="filter-collapsible">
+              필터 ▴
+            </button>
           </div>
+
+          <div class="filter-collapsible" id="filter-collapsible">
 
           <div class="filter-grid">
             <label class="filter-field">
@@ -182,6 +187,15 @@
             <button type="button" class="chip" data-layout="2LDK">2LDK (방2+거실)</button>
             <button type="button" class="chip" data-layout="3DK+">3DK+ (방3+)</button>
           </div>
+
+          <div class="filter-collapse-footer">
+            <button type="button" class="btn btn-primary btn-sm btn-apply-collapse" id="btn-apply-collapse-filters">
+              ✓ 결과 보기 (필터 접기)
+            </button>
+          </div>
+          </div>
+
+          <div class="active-filter-summary" id="active-filter-summary" hidden></div>
 
           <div class="sidebar-meta">
             <span id="property-summary">데이터 불러오는 중...</span>

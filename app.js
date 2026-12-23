@@ -91,6 +91,7 @@
       favOnly: false,
     },
     rentRangeInvalid: false,
+    filtersCollapsed: false,
     activeRoute: null,
     prepFilters: {
       category: "ALL",
@@ -696,6 +697,7 @@
       state.filteredBuildings = [];
       renderPropertyList();
       updateMapBuildings();
+      updateActiveFilterSummary();
       return;
     }
     state.rentRangeInvalid = false;
@@ -741,6 +743,69 @@
     state.filteredBuildings = list;
     renderPropertyList();
     updateMapBuildings();
+    updateActiveFilterSummary();
+  }
+
+  function getActiveFilterBadges() {
+    const f = state.filters;
+    const badges = [];
+    if (f.minRent && f.maxRent) badges.push(`월세 ${f.minRent}~${f.maxRent}만엔`);
+    else if (f.minRent) badges.push(`월세 ${f.minRent}만엔+`);
+    else if (f.maxRent) badges.push(`월세 ~${f.maxRent}만엔`);
+    if (f.minArea) badges.push(`${f.minArea}㎡+`);
+    if (f.walk) badges.push(`도보 ${f.walk}분 이내`);
+    if (f.minYear) badges.push(`${f.minYear}년+`);
+    if (f.source && f.source !== "ALL") badges.push(f.source);
+    if (f.buildingType && f.buildingType !== "ALL") badges.push(f.buildingType);
+    if (f.layout && f.layout !== "ALL") badges.push(f.layout);
+    if (f.sort === "built_desc") badges.push("신축순");
+    else if (f.sort === "rent_asc") badges.push("월세 낮은순");
+    else if (f.sort === "rent_desc") badges.push("월세 높은순");
+    else if (f.sort === "area_desc") badges.push("면적 넓은순");
+    return badges;
+  }
+
+  function updateActiveFilterSummary() {
+    const badges = getActiveFilterBadges();
+    const count = badges.length;
+    const toggleBtn = document.getElementById("btn-toggle-filters");
+    const summaryEl = document.getElementById("active-filter-summary");
+    const applyBtn = document.getElementById("btn-apply-collapse-filters");
+
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("has-active", count > 0);
+      toggleBtn.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+      if (state.filtersCollapsed) {
+        toggleBtn.textContent = count > 0 ? `필터(${count}) ▾` : "필터 ▾";
+      } else {
+        toggleBtn.textContent = count > 0 ? `접기(${count}) ▴` : "접기 ▴";
+      }
+    }
+
+    if (summaryEl) {
+      if (state.filtersCollapsed && count > 0) {
+        summaryEl.hidden = false;
+        summaryEl.innerHTML = badges
+          .map((b) => `<span class="summary-chip">${escapeHtml(b)}</span>`)
+          .join("");
+      } else {
+        summaryEl.hidden = true;
+        summaryEl.innerHTML = "";
+      }
+    }
+
+    if (applyBtn) {
+      applyBtn.textContent = state.rentRangeInvalid
+        ? "월세 범위를 다시 확인해 주세요"
+        : `✓ 매물 ${state.filteredBuildings.length}곳 보기 (필터 접기)`;
+    }
+  }
+
+  function setFiltersCollapsed(collapsed) {
+    state.filtersCollapsed = !!collapsed;
+    const box = document.getElementById("filter-collapsible");
+    if (box) box.classList.toggle("is-collapsed", state.filtersCollapsed);
+    updateActiveFilterSummary();
   }
 
   function formatMan(val) {
@@ -1963,6 +2028,13 @@
       state.filters.minArea = e.target.value;
       applyFilters();
     });
+    document.getElementById("btn-toggle-filters")?.addEventListener("click", () => {
+      setFiltersCollapsed(!state.filtersCollapsed);
+    });
+    document.getElementById("btn-apply-collapse-filters")?.addEventListener("click", () => {
+      setFiltersCollapsed(true);
+      document.getElementById("property-list")?.scrollTo({ top: 0, behavior: "smooth" });
+    });
     document.getElementById("btn-toggle-layout-guide")?.addEventListener("click", (e) => {
       const box = document.getElementById("layout-guide-box");
       if (!box) return;
@@ -2385,6 +2457,7 @@
     bindEvents();
     setMobileTab("map");
     await loadPropertyData();
+    setFiltersCollapsed(window.innerWidth < 960);
     applyFilters();
     renderPrepChecklist();
     initMap();
