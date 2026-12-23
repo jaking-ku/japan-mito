@@ -1,10 +1,10 @@
 window.MITO_COMPARE = {
   "metadata": {
-    "fetched_at": "2026-12-23T21:27:14+09:00",
-    "item_count": 8,
+    "fetched_at": "2026-12-23T22:14:26+09:00",
+    "item_count": 9,
     "pinned_count": 4,
-    "favorite_count": 6,
-    "total_photos": 205,
+    "favorite_count": 7,
+    "total_photos": 247,
     "pinned_urls": [
       "https://www.koryo-j.co.jp/chintai/properties/8695",
       "https://www.koryo-j.co.jp/chintai/properties/207061",
@@ -24,6 +24,7 @@ window.MITO_COMPARE = {
     "b_008",
     "b_012",
     "b_016",
+    "b_019",
     "b_024"
   ],
   "items": [
@@ -223,7 +224,7 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 188.2,
       "area_pyeong": 27.3,
       "photo_count": 8,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
       "source": "suumo",
@@ -378,7 +379,7 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 218.7,
       "area_pyeong": 21.2,
       "photo_count": 14,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
       "source": "suumo",
@@ -548,21 +549,21 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 338.4,
       "area_pyeong": 22.8,
       "photo_count": 14,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
       "source": "suumo",
       "source_label": "SUUMO",
       "url": "https://suumo.jp/chintai/jnc_000111400656/",
       "property_no": "000111400656",
-      "bukken_id": "100530454122",
-      "title": "パークレジデンス水戸 303号室",
-      "building_name": "パークレジデンス水戸 303号室",
+      "bukken_id": "100536448202",
+      "title": "【パークレジデンス水戸】旧：スタジオスクエア 303号室",
+      "building_name": "【パークレジデンス水戸】旧：スタジオスクエア 303号室",
       "building_type": "맨션",
       "address_ja": "茨城県水戸市城南２",
       "address_ko": "이바라키현 미토시 조난 2초메",
-      "walk_text": "ＪＲ常磐線/水戸駅 歩9分",
-      "walk_minutes": 9,
+      "walk_text": "ＪＲ常磐線/水戸駅 歩11分 ＪＲ水郡線/常陸青柳駅 歩33分 ＪＲ常磐線/偕楽園駅 歩33分",
+      "walk_minutes": 11,
       "rent_man": 11.7,
       "rent_yen": 117000,
       "management_fee_yen": 15000,
@@ -570,23 +571,22 @@ window.MITO_COMPARE = {
       "deposit": "11.7万円",
       "key_money": "11.7万円",
       "parking": "敷地内8800円/機械式駐",
-      "layout": "1SLDK",
+      "layout": "2LDK",
       "direction": "西",
-      "area_sqm": 54.95,
-      "structure": "鉄筋コン",
+      "area_sqm": 56.88,
+      "structure": "その他",
       "built_date": "築20年",
       "built_year": 2006,
       "age_years": 20,
       "built_label_ko": "2006년경 (축 20년)",
       "move_in": "即",
-      "note_ja": "ペット飼育時敷金増額あり（1匹当たり1ヶ月分、大型犬可）※猫の場合は1ヵ月分償却／駐車場サイズ：全長4900ｍｍ・全幅1800ｍｍ・全高1550ｍｍ・重量1800ｋｇ／短期解約違約金有り（2年未満の解約、賃料1ヶ月分発生）※短期解約違約金を削除する場合、礼金1ヶ月追加／保証会社外しの場合、敷金1ヶ月追加(法人時)／解約予告2ヶ月前／退去時クリーニング費用",
+      "note_ja": "千波湖まで1700m/成城石井水戸まで750m/退去時ルームクリーニング費用・畳表替え費用:借主負担 照明器具は残置物 保証会社利用必須(初回保証料:家賃総額の50％ 月額保証料:1，800円) ペット可(猫・小型犬2匹※大型犬可):敷金1ヶ月増/匹※猫は敷金償却 解約予告2ヶ月前 短期解約違約金有 法人契約で短期解約違約金を削除する場合礼金1ヶ月増・保証会社を外す場合敷金1ヶ月増",
       "features_ja": [
         "バストイレ別",
         "バルコニー",
         "エアコン",
         "クロゼット",
         "フローリング",
-        "シャワー付洗面台",
         "TVインターホン",
         "浴室乾燥機",
         "オートロック",
@@ -595,49 +595,32 @@ window.MITO_COMPARE = {
         "シューズボックス",
         "システムキッチン",
         "追焚機能浴室",
+        "角住戸",
         "温水洗浄便座",
-        "脱衣所",
         "エレベーター",
         "洗面所独立",
-        "洗面化粧台",
         "駐輪場",
         "宅配ボックス",
-        "押入",
-        "BS・CS",
+        "即入居可",
         "3口以上コンロ",
         "対面式キッチン",
         "防犯カメラ",
         "ペット相談",
         "IHクッキングヒーター",
-        "照明付",
-        "分譲賃貸",
-        "オートバス",
-        "グリル付",
-        "全居室洋室",
-        "敷金1ヶ月",
-        "バイク置場",
+        "保証人不要",
         "オール電化",
         "カードキー",
+        "全居室フローリング",
         "駅まで平坦",
         "ネット使用料不要",
-        "浄水器",
         "床暖房",
-        "エアコン全室",
-        "24時間換気システム",
-        "複層ガラス",
-        "ペット専用設備",
-        "始発駅",
+        "眺望良好",
+        "駅前",
         "駅徒歩10分以内",
-        "バス停徒歩3分以内",
-        "24時間ゴミ出し可",
-        "敷地内ごみ置き場",
-        "当社管理物件",
         "セキュリティ会社加入済",
         "LDK12畳以上",
-        "洗面所にドア",
-        "マルチメディアコンセント",
-        "礼金1ヶ月",
-        "保証会社利用可",
+        "BS",
+        "IT重説 対応物件",
         "通風良好"
       ],
       "features_ko": [
@@ -646,7 +629,6 @@ window.MITO_COMPARE = {
         "에어컨",
         "옷장(클로젯)",
         "마루바닥",
-        "독립세면대(샤워)",
         "비디오폰",
         "욕실건조기",
         "오토록",
@@ -655,129 +637,93 @@ window.MITO_COMPARE = {
         "신발장",
         "시스템주방",
         "자동물데우기(오이다키)",
+        "코너세대",
         "비데",
-        "탈의실",
         "엘리베이터",
         "독립세면대",
         "자전거주차",
         "무인택배함",
-        "벽장(오시이레)",
-        "BS위성방송",
+        "即入居可",
         "3구화구",
         "대면형주방",
         "CCTV",
         "반려동물상담",
         "인덕션(IH)",
-        "조명포함",
-        "분양임대",
-        "자동급수욕조",
-        "그릴",
-        "全居室洋室",
-        "敷金1ヶ月",
-        "오토바이주차",
+        "保証人不要",
         "올전력",
         "카드키",
         "역까지평지",
         "인터넷무료",
-        "정수기",
         "바닥난방",
-        "24시간환기",
-        "이중유리",
-        "ペット専用設備",
-        "始発駅",
+        "조망좋음",
+        "駅前",
         "駅徒歩10分以内",
-        "バス停徒歩3分以内",
-        "24時間ゴミ出し可",
-        "敷地内ごみ置き場",
-        "当社管理物件",
         "セキュリティ会社加入済",
         "LDK12畳以上",
-        "洗面所にドア",
-        "マルチメディアコンセント",
-        "礼金1ヶ月",
-        "保証会社利用可",
+        "BS위성방송",
+        "IT重説 対応物件",
         "通風良好"
       ],
       "photos": [
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_go.jpg",
-          "caption": "建物外観 外観は落ち着いた印象です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_ro.jpg",
+          "caption": "居室・リビング"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_co.jpg",
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_co.jpg",
           "caption": "間取り図"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_ro.jpg",
-          "caption": "居室・リビング 明るいリビング空間です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_go.jpg",
+          "caption": "建物外観"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_1o.jpg",
-          "caption": "キッチン 明るいキッチン空間です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_1o.jpg",
+          "caption": "キッチン"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_2o.jpg",
-          "caption": "バス・シャワールーム バスの設備が充実しています"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_2o.jpg",
+          "caption": "バス・シャワールーム"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_4o.jpg",
-          "caption": "トイレ 収納付きのトイレです"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_3o.jpg",
+          "caption": "トイレ"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_6o.jpg",
-          "caption": "収納 収納スペースが便利です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_4o.jpg",
+          "caption": "その他部屋・スペース"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_5o.jpg",
-          "caption": "その他部屋・スペース 洋室のスライド扉が特徴的です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_5o.jpg",
+          "caption": "洗面設備"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_3o.jpg",
-          "caption": "洗面設備 洗面台・洗面所が明るいです"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_8o.jpg",
+          "caption": "バルコニー"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_8o.jpg",
-          "caption": "バルコニー 広々としたバルコニーです"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_9o.jpg",
+          "caption": "セキュリティ"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_11o.jpg",
-          "caption": "その他設備 郵便受けが整然と並ぶエントランス"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_7o.jpg",
+          "caption": "その他設備"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_7o.jpg",
-          "caption": "玄関 明るさが映える玄関です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_6o.jpg",
+          "caption": "玄関"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_10o.jpg",
-          "caption": "エントランス エントランスが明るい印象です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_11o.jpg",
+          "caption": "エントランス"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_9o.jpg",
-          "caption": "眺望 現地からの眺望が広がります"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_s1o.jpg",
+          "caption": "小学校 浜田小（小学校）まで1700m"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s4o.jpg",
-          "caption": "ショッピングセンター エクセルみなみ（ショッピングセンター）まで648m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s1o.jpg",
-          "caption": "スーパー 成城石井水戸エクセル店（スーパー）まで739m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s2o.jpg",
-          "caption": "コンビニ セブンイレブン水戸駅南口店（コンビニ）まで204m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s3o.jpg",
-          "caption": "ドラックストア カワチ薬品CAWACHI水戸オーパ店（ドラッグストア）まで650m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s5o.jpg",
-          "caption": "ホームセンター 山新水戸駅南店（ホームセンター）まで1380m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s6o.jpg",
-          "caption": "病院 城南病院（病院）まで729m"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_10o.jpg",
+          "caption": "その他"
         }
       ],
       "sources": [
@@ -791,9 +737,9 @@ window.MITO_COMPARE = {
       "lat": 36.366836,
       "lng": 140.477765,
       "distance_to_mito_m": 468.3,
-      "area_pyeong": 16.6,
-      "photo_count": 20,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "area_pyeong": 17.2,
+      "photo_count": 15,
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
       "source": "koryo",
@@ -1014,38 +960,38 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 468.7,
       "area_pyeong": 23.3,
       "photo_count": 33,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
-      "source": "suumo",
-      "source_label": "SUUMO",
-      "url": "https://suumo.jp/chintai/jnc_000111775122/",
-      "property_no": "000111775122",
-      "bukken_id": "100541753004",
-      "title": "S-FORT水戸中央【エスフォート】",
+      "source": "koryo",
+      "source_label": "향릉주판",
+      "url": "https://www.koryo-j.co.jp/chintai/properties/25398",
+      "property_no": "25398",
+      "title": "S-FORT水戸中央 307号室",
       "building_name": "S-FORT水戸中央",
       "building_type": "맨션",
-      "address_ja": "茨城県水戸市中央１",
-      "address_ko": "이바라키현 미토시 주오 1초메",
-      "walk_text": "ＪＲ常磐線/水戸駅 歩12分 ＪＲ常磐線/偕楽園駅 歩27分 ＪＲ水郡線/常陸青柳駅 歩35分",
-      "walk_minutes": 12,
+      "address_ja": "茨城県 水戸市中央",
+      "address_ko": "이바라키현 미토시 주오",
+      "walk_text": "JR常磐線(取手～いわき) 水戸駅 バス2分 水戸市役所北バス停下車 徒歩1分",
+      "walk_minutes": 1,
       "rent_man": 14.2,
       "rent_yen": 142000,
       "management_fee_yen": 8000,
       "total_monthly_yen": 150000,
-      "deposit": "21.3万円",
-      "key_money": "14.2万円",
-      "parking": "-",
+      "deposit": "1.5 ヶ月",
+      "key_money": "1 ヶ月",
+      "parking": "空き要確認",
       "layout": "4LDK",
       "direction": "南",
       "area_sqm": 95.44,
-      "structure": "鉄筋コン",
-      "built_date": "築19年",
-      "built_year": 2007,
-      "age_years": 19,
-      "built_label_ko": "2007년경 (축 19년)",
+      "structure": "RC12階建",
+      "estimated_floors": 12,
+      "built_date": "2008年02月",
+      "built_year": 2008,
+      "age_years": 18,
+      "built_label_ko": "2008년 2월 (축 18년)",
       "move_in": "相談",
-      "note_ja": "巡回管理/・駐車場機械式※空き要確認（数に限りあり）",
+      "note_ja": "鍵交換代:33,000円 更新料:新家賃1ヶ月分(共益費を除く) 個人契約の場合保証会社必須(セゾン:初回保証料総額の25%・年間10,000円//支払方法:口座振替(手数料無)またはセゾンカード(他社カード不可)) 指定浄水カートリッジ設置可:借主負担 インターネット無料(フリーダイヤルにて申込必須):配線工事完了後使用可 めやす賃料155,917円",
       "features_ja": [
         "都市ガス",
         "BS",
@@ -1387,7 +1333,9 @@ window.MITO_COMPARE = {
           "caption": "その他 水戸駅（その他）まで770m"
         }
       ],
-      "alt_url": "https://www.koryo-j.co.jp/chintai/properties/25398",
+      "lat": 36.367388,
+      "lng": 140.472319,
+      "alt_url": "https://suumo.jp/chintai/jnc_000111775122/",
       "sources": [
         "SUUMO",
         "향릉주판"
@@ -1396,12 +1344,309 @@ window.MITO_COMPARE = {
       "tag": "즐겨찾기",
       "is_pinned": false,
       "is_default_fav": true,
-      "lat": 36.367388,
-      "lng": 140.472319,
       "distance_to_mito_m": 502.3,
       "area_pyeong": 28.9,
       "photo_count": 58,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
+    },
+    {
+      "source": "koryo",
+      "source_label": "향릉주판",
+      "url": "https://www.koryo-j.co.jp/chintai/properties/227858",
+      "property_no": "227858",
+      "title": "サンデュエル水戸城南パークプラッツ 1103号室",
+      "building_name": "サンデュエル水戸城南パークプラッツ",
+      "building_type": "맨션",
+      "address_ja": "茨城県 水戸市城南",
+      "address_ko": "이바라키현 미토시 조난",
+      "walk_text": "JR常磐線(取手～いわき) 水戸駅徒歩8分",
+      "walk_minutes": 8,
+      "rent_man": 13.0,
+      "rent_yen": 130000,
+      "management_fee_yen": 0,
+      "total_monthly_yen": 130000,
+      "deposit": "1 ヶ月",
+      "key_money": "1 ヶ月",
+      "parking": "近隣月極駐車場(10,000～12,000円) ※空要確認",
+      "layout": "3LDK",
+      "direction": "西",
+      "area_sqm": 63.93,
+      "structure": "RC11階建",
+      "estimated_floors": 11,
+      "built_date": "2004年10月",
+      "built_year": 2004,
+      "age_years": 22,
+      "built_label_ko": "2004년 10월 (축 22년)",
+      "move_in": "相談",
+      "note_ja": "設備要確認 ペット飼育可(小型犬or猫1匹まで) ペット飼育時敷金1ヶ月追加 保証会社利用必須 めやす賃料135,417円",
+      "features_ja": [
+        "都市ガス",
+        "BS",
+        "光ファイバー",
+        "エレベーター",
+        "オートロック",
+        "宅配BOX",
+        "シャワー",
+        "給湯(追焚)",
+        "システムキッチン",
+        "洗髪洗面化粧台",
+        "温水洗浄便座",
+        "浴室乾燥機",
+        "シューズボックス",
+        "ディンプルキー",
+        "TVインターホン",
+        "ディスポーザー",
+        "トランクルーム",
+        "バストイレ別",
+        "バルコニー",
+        "クロゼット",
+        "フローリング",
+        "シャワー付洗面台",
+        "室内洗濯置",
+        "追焚機能浴室",
+        "角住戸",
+        "洗面所独立",
+        "洗面化粧台",
+        "駐輪場",
+        "宅配ボックス",
+        "最上階",
+        "ペット相談",
+        "分譲賃貸",
+        "駅徒歩10分以内"
+      ],
+      "features_ko": [
+        "도시가스",
+        "BS위성방송",
+        "光ファイバー",
+        "엘리베이터",
+        "오토록",
+        "무인택배함",
+        "샤워",
+        "자동물데우기(오이다키)",
+        "시스템주방",
+        "독립세면대(샴푸)",
+        "비데",
+        "욕실건조기",
+        "신발장",
+        "ディンプルキー",
+        "비디오폰",
+        "ディスポーザー",
+        "トランクルーム",
+        "욕실·화장실분리",
+        "발코니",
+        "옷장(클로젯)",
+        "마루바닥",
+        "독립세면대(샤워)",
+        "실내세탁기",
+        "코너세대",
+        "독립세면대",
+        "자전거주차",
+        "最上階",
+        "반려동물상담",
+        "분양임대",
+        "駅徒歩10分以内"
+      ],
+      "photos": [
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/216fa756-4325-4c3e-9a14-4f465bd5d645.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/5dbc9eb1-3087-4895-adfd-5b33065b533b.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/4f4de268-a50f-4e13-b5bc-988c6c3aef4b.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/125d839e-bc76-42f9-8c94-cf0a33af514c.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/06e85772-a56c-42a6-a5dd-b38bd616fbd3.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/0a25d657-d5be-4650-ab55-5ff69f2319b3.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/e100030b-7c74-4934-b875-fa6d74860e11.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/2106653f-cccc-4c7c-859c-58e3cb57807e.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/52f90028-8396-4585-9201-0095c603cb69.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/4e49e566-91b3-4ed1-967d-308f519dc09a.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/fd5fc298-bc86-493b-879f-9bbf2aed8c75.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/b91eefbe-3182-4dbb-b762-0e11a10b0206.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/45e5e9e4-a978-4cdc-b301-1b5b6e38d4e9.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/6531bb8d-dd6f-49e0-b00e-cdbe1f008bfa.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/2f3bca5e-dc3a-419b-a823-754a23f8f8c2.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/756e657d-3c92-4ea4-a98f-ac7d97645796.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/87f607de-b58c-4d07-adba-61b9672039a5.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/d43dd6c0-3031-4142-a88d-bcfd7344a56c.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/1be2552e-e03f-4593-9e30-6c23ec9a35a3.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/981bbe2d-d242-40f7-84fb-09954180da02.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/cd3dc693-ef28-4078-906d-031683d8a3b3.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/b8f5d175-c5a8-4953-b099-99b660bf1203.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/d04fa26f-038b-438f-b1b9-6c4c69bb568d.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/23832a1c-bbe8-42f7-96d0-dd89b87d1f37.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/bbc6fe85-9c83-4eea-9593-33fa34683df9.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/0ebbd3ff-34c1-4e60-a9f1-9b5a08686f81.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/3d5daad5-d5d7-4ade-8796-e3b8121cb9b0.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/0c9a614f-f2e0-4552-933e-166ce4d6a898.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/e12ee96b-fd1f-42dd-b0fb-8f83a35d3391.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/008/695/8cab253b-2bb1-4e3c-8b37-29b46ba044a3.jpg",
+          "caption": "パークレジデンス水戸(水戸市)"
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/025/398/8390eaa7-1277-4601-9c71-94fdba882316.jpg",
+          "caption": "S-FORT水戸中央(水戸市)"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_go.jpg",
+          "caption": "建物外観"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_co.jpg",
+          "caption": "間取り図"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_ro.jpg",
+          "caption": "キッチン"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_1o.jpg",
+          "caption": "バス・シャワールーム"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_2o.jpg",
+          "caption": "トイレ"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_5o.jpg",
+          "caption": "収納"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_3o.jpg",
+          "caption": "その他部屋・スペース"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_4o.jpg",
+          "caption": "洗面設備"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_8o.jpg",
+          "caption": "バルコニー"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_7o.jpg",
+          "caption": "その他設備"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_6o.jpg",
+          "caption": "玄関"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_10o.jpg",
+          "caption": "エントランス"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_11o.jpg",
+          "caption": "ロビー"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_9o.jpg",
+          "caption": "駐車場"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_s1o.jpg",
+          "caption": "小学校 浜田小（小学校）まで1800m"
+        }
+      ],
+      "lat": 36.366189,
+      "lng": 140.47827,
+      "alt_url": "https://suumo.jp/chintai/jnc_000086499167/",
+      "sources": [
+        "SUUMO",
+        "향릉주판"
+      ],
+      "building_id": "b_019",
+      "tag": "즐겨찾기",
+      "is_pinned": false,
+      "is_default_fav": true,
+      "distance_to_mito_m": 551.6,
+      "area_pyeong": 19.3,
+      "photo_count": 46,
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
       "source": "suumo",
@@ -1649,7 +1894,7 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 618.2,
       "area_pyeong": 28.1,
       "photo_count": 20,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     {
       "source": "koryo",
@@ -1875,6 +2120,10 @@ window.MITO_COMPARE = {
         {
           "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/025/398/8390eaa7-1277-4601-9c71-94fdba882316.jpg",
           "caption": "S-FORT水戸中央(水戸市)"
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/216fa756-4325-4c3e-9a14-4f465bd5d645.JPG",
+          "caption": "サンデュエル水戸城南パークプラッツ(水戸市)"
         }
       ],
       "lat": 36.372736,
@@ -1889,8 +2138,8 @@ window.MITO_COMPARE = {
       "is_default_fav": false,
       "distance_to_mito_m": 1060.6,
       "area_pyeong": 33.1,
-      "photo_count": 38,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "photo_count": 39,
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     }
   ],
   "by_building_id": {
@@ -2090,7 +2339,7 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 188.2,
       "area_pyeong": 27.3,
       "photo_count": 8,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_003": {
       "source": "suumo",
@@ -2245,7 +2494,7 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 218.7,
       "area_pyeong": 21.2,
       "photo_count": 14,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_008": {
       "source": "suumo",
@@ -2415,21 +2664,21 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 338.4,
       "area_pyeong": 22.8,
       "photo_count": 14,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_012": {
       "source": "suumo",
       "source_label": "SUUMO",
       "url": "https://suumo.jp/chintai/jnc_000111400656/",
       "property_no": "000111400656",
-      "bukken_id": "100530454122",
-      "title": "パークレジデンス水戸 303号室",
-      "building_name": "パークレジデンス水戸 303号室",
+      "bukken_id": "100536448202",
+      "title": "【パークレジデンス水戸】旧：スタジオスクエア 303号室",
+      "building_name": "【パークレジデンス水戸】旧：スタジオスクエア 303号室",
       "building_type": "맨션",
       "address_ja": "茨城県水戸市城南２",
       "address_ko": "이바라키현 미토시 조난 2초메",
-      "walk_text": "ＪＲ常磐線/水戸駅 歩9分",
-      "walk_minutes": 9,
+      "walk_text": "ＪＲ常磐線/水戸駅 歩11分 ＪＲ水郡線/常陸青柳駅 歩33分 ＪＲ常磐線/偕楽園駅 歩33分",
+      "walk_minutes": 11,
       "rent_man": 11.7,
       "rent_yen": 117000,
       "management_fee_yen": 15000,
@@ -2437,23 +2686,22 @@ window.MITO_COMPARE = {
       "deposit": "11.7万円",
       "key_money": "11.7万円",
       "parking": "敷地内8800円/機械式駐",
-      "layout": "1SLDK",
+      "layout": "2LDK",
       "direction": "西",
-      "area_sqm": 54.95,
-      "structure": "鉄筋コン",
+      "area_sqm": 56.88,
+      "structure": "その他",
       "built_date": "築20年",
       "built_year": 2006,
       "age_years": 20,
       "built_label_ko": "2006년경 (축 20년)",
       "move_in": "即",
-      "note_ja": "ペット飼育時敷金増額あり（1匹当たり1ヶ月分、大型犬可）※猫の場合は1ヵ月分償却／駐車場サイズ：全長4900ｍｍ・全幅1800ｍｍ・全高1550ｍｍ・重量1800ｋｇ／短期解約違約金有り（2年未満の解約、賃料1ヶ月分発生）※短期解約違約金を削除する場合、礼金1ヶ月追加／保証会社外しの場合、敷金1ヶ月追加(法人時)／解約予告2ヶ月前／退去時クリーニング費用",
+      "note_ja": "千波湖まで1700m/成城石井水戸まで750m/退去時ルームクリーニング費用・畳表替え費用:借主負担 照明器具は残置物 保証会社利用必須(初回保証料:家賃総額の50％ 月額保証料:1，800円) ペット可(猫・小型犬2匹※大型犬可):敷金1ヶ月増/匹※猫は敷金償却 解約予告2ヶ月前 短期解約違約金有 法人契約で短期解約違約金を削除する場合礼金1ヶ月増・保証会社を外す場合敷金1ヶ月増",
       "features_ja": [
         "バストイレ別",
         "バルコニー",
         "エアコン",
         "クロゼット",
         "フローリング",
-        "シャワー付洗面台",
         "TVインターホン",
         "浴室乾燥機",
         "オートロック",
@@ -2462,49 +2710,32 @@ window.MITO_COMPARE = {
         "シューズボックス",
         "システムキッチン",
         "追焚機能浴室",
+        "角住戸",
         "温水洗浄便座",
-        "脱衣所",
         "エレベーター",
         "洗面所独立",
-        "洗面化粧台",
         "駐輪場",
         "宅配ボックス",
-        "押入",
-        "BS・CS",
+        "即入居可",
         "3口以上コンロ",
         "対面式キッチン",
         "防犯カメラ",
         "ペット相談",
         "IHクッキングヒーター",
-        "照明付",
-        "分譲賃貸",
-        "オートバス",
-        "グリル付",
-        "全居室洋室",
-        "敷金1ヶ月",
-        "バイク置場",
+        "保証人不要",
         "オール電化",
         "カードキー",
+        "全居室フローリング",
         "駅まで平坦",
         "ネット使用料不要",
-        "浄水器",
         "床暖房",
-        "エアコン全室",
-        "24時間換気システム",
-        "複層ガラス",
-        "ペット専用設備",
-        "始発駅",
+        "眺望良好",
+        "駅前",
         "駅徒歩10分以内",
-        "バス停徒歩3分以内",
-        "24時間ゴミ出し可",
-        "敷地内ごみ置き場",
-        "当社管理物件",
         "セキュリティ会社加入済",
         "LDK12畳以上",
-        "洗面所にドア",
-        "マルチメディアコンセント",
-        "礼金1ヶ月",
-        "保証会社利用可",
+        "BS",
+        "IT重説 対応物件",
         "通風良好"
       ],
       "features_ko": [
@@ -2513,7 +2744,6 @@ window.MITO_COMPARE = {
         "에어컨",
         "옷장(클로젯)",
         "마루바닥",
-        "독립세면대(샤워)",
         "비디오폰",
         "욕실건조기",
         "오토록",
@@ -2522,129 +2752,93 @@ window.MITO_COMPARE = {
         "신발장",
         "시스템주방",
         "자동물데우기(오이다키)",
+        "코너세대",
         "비데",
-        "탈의실",
         "엘리베이터",
         "독립세면대",
         "자전거주차",
         "무인택배함",
-        "벽장(오시이레)",
-        "BS위성방송",
+        "即入居可",
         "3구화구",
         "대면형주방",
         "CCTV",
         "반려동물상담",
         "인덕션(IH)",
-        "조명포함",
-        "분양임대",
-        "자동급수욕조",
-        "그릴",
-        "全居室洋室",
-        "敷金1ヶ月",
-        "오토바이주차",
+        "保証人不要",
         "올전력",
         "카드키",
         "역까지평지",
         "인터넷무료",
-        "정수기",
         "바닥난방",
-        "24시간환기",
-        "이중유리",
-        "ペット専用設備",
-        "始発駅",
+        "조망좋음",
+        "駅前",
         "駅徒歩10分以内",
-        "バス停徒歩3分以内",
-        "24時間ゴミ出し可",
-        "敷地内ごみ置き場",
-        "当社管理物件",
         "セキュリティ会社加入済",
         "LDK12畳以上",
-        "洗面所にドア",
-        "マルチメディアコンセント",
-        "礼金1ヶ月",
-        "保証会社利用可",
+        "BS위성방송",
+        "IT重説 対応物件",
         "通風良好"
       ],
       "photos": [
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_go.jpg",
-          "caption": "建物外観 外観は落ち着いた印象です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_ro.jpg",
+          "caption": "居室・リビング"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_co.jpg",
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_co.jpg",
           "caption": "間取り図"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_ro.jpg",
-          "caption": "居室・リビング 明るいリビング空間です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_go.jpg",
+          "caption": "建物外観"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_1o.jpg",
-          "caption": "キッチン 明るいキッチン空間です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_1o.jpg",
+          "caption": "キッチン"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_2o.jpg",
-          "caption": "バス・シャワールーム バスの設備が充実しています"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_2o.jpg",
+          "caption": "バス・シャワールーム"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_4o.jpg",
-          "caption": "トイレ 収納付きのトイレです"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_3o.jpg",
+          "caption": "トイレ"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_6o.jpg",
-          "caption": "収納 収納スペースが便利です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_4o.jpg",
+          "caption": "その他部屋・スペース"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_5o.jpg",
-          "caption": "その他部屋・スペース 洋室のスライド扉が特徴的です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_5o.jpg",
+          "caption": "洗面設備"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_3o.jpg",
-          "caption": "洗面設備 洗面台・洗面所が明るいです"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_8o.jpg",
+          "caption": "バルコニー"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_8o.jpg",
-          "caption": "バルコニー 広々としたバルコニーです"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_9o.jpg",
+          "caption": "セキュリティ"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_11o.jpg",
-          "caption": "その他設備 郵便受けが整然と並ぶエントランス"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_7o.jpg",
+          "caption": "その他設備"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_7o.jpg",
-          "caption": "玄関 明るさが映える玄関です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_6o.jpg",
+          "caption": "玄関"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_10o.jpg",
-          "caption": "エントランス エントランスが明るい印象です"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_11o.jpg",
+          "caption": "エントランス"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_9o.jpg",
-          "caption": "眺望 現地からの眺望が広がります"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_s1o.jpg",
+          "caption": "小学校 浜田小（小学校）まで1700m"
         },
         {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s4o.jpg",
-          "caption": "ショッピングセンター エクセルみなみ（ショッピングセンター）まで648m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s1o.jpg",
-          "caption": "スーパー 成城石井水戸エクセル店（スーパー）まで739m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s2o.jpg",
-          "caption": "コンビニ セブンイレブン水戸駅南口店（コンビニ）まで204m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s3o.jpg",
-          "caption": "ドラックストア カワチ薬品CAWACHI水戸オーパ店（ドラッグストア）まで650m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s5o.jpg",
-          "caption": "ホームセンター 山新水戸駅南店（ホームセンター）まで1380m"
-        },
-        {
-          "url": "https://img01.suumo.com/front/gazo/fr/bukken/122/100530454122/100530454122_s6o.jpg",
-          "caption": "病院 城南病院（病院）まで729m"
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/202/100536448202/100536448202_10o.jpg",
+          "caption": "その他"
         }
       ],
       "sources": [
@@ -2658,9 +2852,9 @@ window.MITO_COMPARE = {
       "lat": 36.366836,
       "lng": 140.477765,
       "distance_to_mito_m": 468.3,
-      "area_pyeong": 16.6,
-      "photo_count": 20,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "area_pyeong": 17.2,
+      "photo_count": 15,
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_013": {
       "source": "koryo",
@@ -2881,38 +3075,38 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 468.7,
       "area_pyeong": 23.3,
       "photo_count": 33,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_016": {
-      "source": "suumo",
-      "source_label": "SUUMO",
-      "url": "https://suumo.jp/chintai/jnc_000111775122/",
-      "property_no": "000111775122",
-      "bukken_id": "100541753004",
-      "title": "S-FORT水戸中央【エスフォート】",
+      "source": "koryo",
+      "source_label": "향릉주판",
+      "url": "https://www.koryo-j.co.jp/chintai/properties/25398",
+      "property_no": "25398",
+      "title": "S-FORT水戸中央 307号室",
       "building_name": "S-FORT水戸中央",
       "building_type": "맨션",
-      "address_ja": "茨城県水戸市中央１",
-      "address_ko": "이바라키현 미토시 주오 1초메",
-      "walk_text": "ＪＲ常磐線/水戸駅 歩12分 ＪＲ常磐線/偕楽園駅 歩27分 ＪＲ水郡線/常陸青柳駅 歩35分",
-      "walk_minutes": 12,
+      "address_ja": "茨城県 水戸市中央",
+      "address_ko": "이바라키현 미토시 주오",
+      "walk_text": "JR常磐線(取手～いわき) 水戸駅 バス2分 水戸市役所北バス停下車 徒歩1分",
+      "walk_minutes": 1,
       "rent_man": 14.2,
       "rent_yen": 142000,
       "management_fee_yen": 8000,
       "total_monthly_yen": 150000,
-      "deposit": "21.3万円",
-      "key_money": "14.2万円",
-      "parking": "-",
+      "deposit": "1.5 ヶ月",
+      "key_money": "1 ヶ月",
+      "parking": "空き要確認",
       "layout": "4LDK",
       "direction": "南",
       "area_sqm": 95.44,
-      "structure": "鉄筋コン",
-      "built_date": "築19年",
-      "built_year": 2007,
-      "age_years": 19,
-      "built_label_ko": "2007년경 (축 19년)",
+      "structure": "RC12階建",
+      "estimated_floors": 12,
+      "built_date": "2008年02月",
+      "built_year": 2008,
+      "age_years": 18,
+      "built_label_ko": "2008년 2월 (축 18년)",
       "move_in": "相談",
-      "note_ja": "巡回管理/・駐車場機械式※空き要確認（数に限りあり）",
+      "note_ja": "鍵交換代:33,000円 更新料:新家賃1ヶ月分(共益費を除く) 個人契約の場合保証会社必須(セゾン:初回保証料総額の25%・年間10,000円//支払方法:口座振替(手数料無)またはセゾンカード(他社カード不可)) 指定浄水カートリッジ設置可:借主負担 インターネット無料(フリーダイヤルにて申込必須):配線工事完了後使用可 めやす賃料155,917円",
       "features_ja": [
         "都市ガス",
         "BS",
@@ -3254,7 +3448,9 @@ window.MITO_COMPARE = {
           "caption": "その他 水戸駅（その他）まで770m"
         }
       ],
-      "alt_url": "https://www.koryo-j.co.jp/chintai/properties/25398",
+      "lat": 36.367388,
+      "lng": 140.472319,
+      "alt_url": "https://suumo.jp/chintai/jnc_000111775122/",
       "sources": [
         "SUUMO",
         "향릉주판"
@@ -3263,12 +3459,309 @@ window.MITO_COMPARE = {
       "tag": "즐겨찾기",
       "is_pinned": false,
       "is_default_fav": true,
-      "lat": 36.367388,
-      "lng": 140.472319,
       "distance_to_mito_m": 502.3,
       "area_pyeong": 28.9,
       "photo_count": 58,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
+    },
+    "b_019": {
+      "source": "koryo",
+      "source_label": "향릉주판",
+      "url": "https://www.koryo-j.co.jp/chintai/properties/227858",
+      "property_no": "227858",
+      "title": "サンデュエル水戸城南パークプラッツ 1103号室",
+      "building_name": "サンデュエル水戸城南パークプラッツ",
+      "building_type": "맨션",
+      "address_ja": "茨城県 水戸市城南",
+      "address_ko": "이바라키현 미토시 조난",
+      "walk_text": "JR常磐線(取手～いわき) 水戸駅徒歩8分",
+      "walk_minutes": 8,
+      "rent_man": 13.0,
+      "rent_yen": 130000,
+      "management_fee_yen": 0,
+      "total_monthly_yen": 130000,
+      "deposit": "1 ヶ月",
+      "key_money": "1 ヶ月",
+      "parking": "近隣月極駐車場(10,000～12,000円) ※空要確認",
+      "layout": "3LDK",
+      "direction": "西",
+      "area_sqm": 63.93,
+      "structure": "RC11階建",
+      "estimated_floors": 11,
+      "built_date": "2004年10月",
+      "built_year": 2004,
+      "age_years": 22,
+      "built_label_ko": "2004년 10월 (축 22년)",
+      "move_in": "相談",
+      "note_ja": "設備要確認 ペット飼育可(小型犬or猫1匹まで) ペット飼育時敷金1ヶ月追加 保証会社利用必須 めやす賃料135,417円",
+      "features_ja": [
+        "都市ガス",
+        "BS",
+        "光ファイバー",
+        "エレベーター",
+        "オートロック",
+        "宅配BOX",
+        "シャワー",
+        "給湯(追焚)",
+        "システムキッチン",
+        "洗髪洗面化粧台",
+        "温水洗浄便座",
+        "浴室乾燥機",
+        "シューズボックス",
+        "ディンプルキー",
+        "TVインターホン",
+        "ディスポーザー",
+        "トランクルーム",
+        "バストイレ別",
+        "バルコニー",
+        "クロゼット",
+        "フローリング",
+        "シャワー付洗面台",
+        "室内洗濯置",
+        "追焚機能浴室",
+        "角住戸",
+        "洗面所独立",
+        "洗面化粧台",
+        "駐輪場",
+        "宅配ボックス",
+        "最上階",
+        "ペット相談",
+        "分譲賃貸",
+        "駅徒歩10分以内"
+      ],
+      "features_ko": [
+        "도시가스",
+        "BS위성방송",
+        "光ファイバー",
+        "엘리베이터",
+        "오토록",
+        "무인택배함",
+        "샤워",
+        "자동물데우기(오이다키)",
+        "시스템주방",
+        "독립세면대(샴푸)",
+        "비데",
+        "욕실건조기",
+        "신발장",
+        "ディンプルキー",
+        "비디오폰",
+        "ディスポーザー",
+        "トランクルーム",
+        "욕실·화장실분리",
+        "발코니",
+        "옷장(클로젯)",
+        "마루바닥",
+        "독립세면대(샤워)",
+        "실내세탁기",
+        "코너세대",
+        "독립세면대",
+        "자전거주차",
+        "最上階",
+        "반려동물상담",
+        "분양임대",
+        "駅徒歩10分以内"
+      ],
+      "photos": [
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/216fa756-4325-4c3e-9a14-4f465bd5d645.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/5dbc9eb1-3087-4895-adfd-5b33065b533b.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/4f4de268-a50f-4e13-b5bc-988c6c3aef4b.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/125d839e-bc76-42f9-8c94-cf0a33af514c.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/06e85772-a56c-42a6-a5dd-b38bd616fbd3.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/0a25d657-d5be-4650-ab55-5ff69f2319b3.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/e100030b-7c74-4934-b875-fa6d74860e11.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/2106653f-cccc-4c7c-859c-58e3cb57807e.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/52f90028-8396-4585-9201-0095c603cb69.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/4e49e566-91b3-4ed1-967d-308f519dc09a.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/fd5fc298-bc86-493b-879f-9bbf2aed8c75.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/b91eefbe-3182-4dbb-b762-0e11a10b0206.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/45e5e9e4-a978-4cdc-b301-1b5b6e38d4e9.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/6531bb8d-dd6f-49e0-b00e-cdbe1f008bfa.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/2f3bca5e-dc3a-419b-a823-754a23f8f8c2.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/756e657d-3c92-4ea4-a98f-ac7d97645796.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/87f607de-b58c-4d07-adba-61b9672039a5.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/d43dd6c0-3031-4142-a88d-bcfd7344a56c.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/1be2552e-e03f-4593-9e30-6c23ec9a35a3.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/981bbe2d-d242-40f7-84fb-09954180da02.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/cd3dc693-ef28-4078-906d-031683d8a3b3.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/b8f5d175-c5a8-4953-b099-99b660bf1203.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/d04fa26f-038b-438f-b1b9-6c4c69bb568d.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/23832a1c-bbe8-42f7-96d0-dd89b87d1f37.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/bbc6fe85-9c83-4eea-9593-33fa34683df9.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/0ebbd3ff-34c1-4e60-a9f1-9b5a08686f81.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/3d5daad5-d5d7-4ade-8796-e3b8121cb9b0.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/0c9a614f-f2e0-4552-933e-166ce4d6a898.JPG&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/e12ee96b-fd1f-42dd-b0fb-8f83a35d3391.jpg&v=origin",
+          "caption": ""
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/008/695/8cab253b-2bb1-4e3c-8b37-29b46ba044a3.jpg",
+          "caption": "パークレジデンス水戸(水戸市)"
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/025/398/8390eaa7-1277-4601-9c71-94fdba882316.jpg",
+          "caption": "S-FORT水戸中央(水戸市)"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_go.jpg",
+          "caption": "建物外観"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_co.jpg",
+          "caption": "間取り図"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_ro.jpg",
+          "caption": "キッチン"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_1o.jpg",
+          "caption": "バス・シャワールーム"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_2o.jpg",
+          "caption": "トイレ"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_5o.jpg",
+          "caption": "収納"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_3o.jpg",
+          "caption": "その他部屋・スペース"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_4o.jpg",
+          "caption": "洗面設備"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_8o.jpg",
+          "caption": "バルコニー"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_7o.jpg",
+          "caption": "その他設備"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_6o.jpg",
+          "caption": "玄関"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_10o.jpg",
+          "caption": "エントランス"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_11o.jpg",
+          "caption": "ロビー"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_9o.jpg",
+          "caption": "駐車場"
+        },
+        {
+          "url": "https://img01.suumo.com/front/gazo/fr/bukken/085/100543299085/100543299085_s1o.jpg",
+          "caption": "小学校 浜田小（小学校）まで1800m"
+        }
+      ],
+      "lat": 36.366189,
+      "lng": 140.47827,
+      "alt_url": "https://suumo.jp/chintai/jnc_000086499167/",
+      "sources": [
+        "SUUMO",
+        "향릉주판"
+      ],
+      "building_id": "b_019",
+      "tag": "즐겨찾기",
+      "is_pinned": false,
+      "is_default_fav": true,
+      "distance_to_mito_m": 551.6,
+      "area_pyeong": 19.3,
+      "photo_count": 46,
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_024": {
       "source": "suumo",
@@ -3516,7 +4009,7 @@ window.MITO_COMPARE = {
       "distance_to_mito_m": 618.2,
       "area_pyeong": 28.1,
       "photo_count": 20,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     },
     "b_144": {
       "source": "koryo",
@@ -3742,6 +4235,10 @@ window.MITO_COMPARE = {
         {
           "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/025/398/8390eaa7-1277-4601-9c71-94fdba882316.jpg",
           "caption": "S-FORT水戸中央(水戸市)"
+        },
+        {
+          "url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/227/858/216fa756-4325-4c3e-9a14-4f465bd5d645.JPG",
+          "caption": "サンデュエル水戸城南パークプラッツ(水戸市)"
         }
       ],
       "lat": 36.372736,
@@ -3756,8 +4253,8 @@ window.MITO_COMPARE = {
       "is_default_fav": false,
       "distance_to_mito_m": 1060.6,
       "area_pyeong": 33.1,
-      "photo_count": 38,
-      "fetched_at": "2026-12-23T21:27:14+09:00"
+      "photo_count": 39,
+      "fetched_at": "2026-12-23T22:14:26+09:00"
     }
   }
 };

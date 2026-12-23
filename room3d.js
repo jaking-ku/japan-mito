@@ -44,8 +44,13 @@
     return window.MITO_ROOM3D_MODELS || { excluded: {}, models: {} };
   }
 
+  function resolveId(buildingId) {
+    const aliases = getRegistry().aliases || {};
+    return aliases[buildingId] || buildingId;
+  }
+
   function hasModel(buildingId) {
-    return Boolean(getRegistry().models[buildingId]);
+    return Boolean(getRegistry().models[resolveId(buildingId)]);
   }
 
   function getExcludedReason(buildingId) {
@@ -1039,12 +1044,13 @@
   }
 
   function open(buildingId) {
+    const resolvedId = resolveId(buildingId);
     const reg = getRegistry();
-    const model = reg.models[buildingId];
+    const model = reg.models[resolvedId];
     if (!model) return;
     const cmpMap = (window.MITO_COMPARE && window.MITO_COMPARE.by_building_id) || {};
     currentModel = model;
-    currentCompareItem = cmpMap[buildingId] || { photos: [] };
+    currentCompareItem = cmpMap[resolvedId] || { photos: [] };
     currentFloorFilter = 1;
     activeRoomId = null;
 
@@ -1053,7 +1059,7 @@
     if (!dlg.open) dlg.showModal();
 
     bindUiEventsOnce();
-    populateSelect(buildingId);
+    populateSelect(resolvedId);
 
     const floorBtns = document.getElementById("room3d-floor-btns");
     if (floorBtns) {

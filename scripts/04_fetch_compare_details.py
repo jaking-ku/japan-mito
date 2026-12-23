@@ -41,7 +41,7 @@ PINNED_URLS = [
     "https://suumo.jp/chintai/jnc_000108239128/",
     "https://suumo.jp/chintai/jnc_000110549836/",
 ]
-FAVORITE_BUILDING_IDS = ["b_001", "b_003", "b_008", "b_012", "b_016", "b_024"]
+FAVORITE_BUILDING_IDS = ["b_001", "b_003", "b_008", "b_012", "b_016", "b_019", "b_024"]
 
 ADDR_DICT = [
     ("茨城県", "이바라키현 "),
@@ -670,6 +670,14 @@ def main() -> int:
                 "https://suumo.jp/chintai/jnc_000111775122/",
             ],
         },
+        {
+            "building_id": "b_019",
+            "tag": "즐겨찾기",
+            "urls": [
+                "https://www.koryo-j.co.jp/chintai/properties/227858",
+                "https://suumo.jp/chintai/jnc_000086499167/",
+            ],
+        },
         {"building_id": "b_024", "tag": "즐겨찾기+요청", "urls": ["https://suumo.jp/chintai/jnc_000110549836/"]},
         {"building_id": None, "tag": "요청(신규추가)", "urls": ["https://www.koryo-j.co.jp/chintai/properties/207061"]},
     ]
@@ -814,7 +822,7 @@ def main() -> int:
             w.writerow(row)
 
     # 자가 검증
-    assert len(compare_items) == 8, f"기대 8건, 실제 {len(compare_items)}건"
+    assert len(compare_items) == 9, f"기대 9건, 실제 {len(compare_items)}건"
     for it in compare_items:
         assert it["photo_count"] >= 1, f"사진 0장: {it['building_id']}"
         assert len(it["features_ja"]) >= 1, f"설비(일) 0개: {it['building_id']}"
