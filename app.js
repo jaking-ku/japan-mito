@@ -2516,7 +2516,7 @@
 
   function updateCompareBadge() {
     const el = document.getElementById("nav-compare-count");
-    if (el) el.textContent = String(getCompareUnionIds().length);
+    if (el) el.textContent = String(getOrderedCompareIds().length);
   }
 
   let syncScrollLock = false;
@@ -2561,9 +2561,10 @@
     for (const id of orderedIds) {
       let item = null;
       if (detailMap[id]) {
-        item = { ...detailMap[id], is_pinned: pinnedSet.has(id), is_fav: favSet.has(id) };
+        const mapBid = detailMap[id].map_building_id || id;
+        item = { ...detailMap[id], map_building_id: mapBid, is_pinned: pinnedSet.has(id), is_fav: favSet.has(mapBid) };
       } else if (bMap.has(id)) {
-        item = { ...buildFallbackCompareItem(bMap.get(id), pinnedSet), is_fav: favSet.has(id) };
+        item = { ...buildFallbackCompareItem(bMap.get(id), pinnedSet), map_building_id: id, is_fav: favSet.has(id) };
       }
       if (item) {
         item.compareNo = state.user.compareNumbers[id];
@@ -2671,7 +2672,8 @@
       const headCols = items
         .map((it) => {
           const thumb = it.photos && it.photos[0] ? it.photos[0].url : "";
-          const note = state.user.propertyNotes[it.building_id] || "";
+          const mapBid = it.map_building_id || it.building_id;
+          const note = state.user.propertyNotes[it.building_id] || state.user.propertyNotes[mapBid] || "";
           return `
             <th class="compare-col-head" scope="col">
               <div class="compare-head-top-row">
@@ -2691,13 +2693,14 @@
               </button>
               <div class="compare-head-title">${escapeHtml(it.building_name)}</div>
               <div class="compare-head-badges">
+                ${it.is_sibling_room ? `<span class="mini-badge mini-badge-room">같은 건물</span>` : ""}
                 ${it.is_pinned ? `<span class="mini-badge mini-badge-pinned">요청 후보</span>` : ""}
                 ${(it.sources || []).map((s) => `<span class="mini-badge ${s === "SUUMO" ? "mini-badge-suumo" : "mini-badge-koryo"}">${escapeHtml(s)}</span>`).join("")}
                 <span class="mini-badge mini-badge-type">${escapeHtml(it.building_type || "")}</span>
               </div>
               <div class="compare-head-actions">
-                <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(it.building_id)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
-                <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(it.building_id)}">📍 지도</button>
+                <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(mapBid)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
+                <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(mapBid)}">📍 지도</button>
                 ${
                   window.MitoRoom3D && window.MitoRoom3D.hasModel(it.building_id)
                     ? `<button type="button" class="btn btn-sm btn-room3d" data-open-room3d="${escapeHtml(it.building_id)}">🏠 3D 공간</button>`
@@ -2767,7 +2770,8 @@
         .map((it) => {
           const photos = it.photos || [];
           const mainPhoto = photos[0] ? photos[0].url : "";
-          const note = state.user.propertyNotes[it.building_id] || "";
+          const mapBid = it.map_building_id || it.building_id;
+          const note = state.user.propertyNotes[it.building_id] || state.user.propertyNotes[mapBid] || "";
           return `
             <article class="compare-card">
               <button type="button" class="compare-photo-btn" style="border-radius:0;border:0;border-bottom:1px solid var(--border);" data-open-lightbox="${escapeHtml(it.building_id)}" data-photo-idx="0">
@@ -2796,6 +2800,7 @@
                   </div>
                   <h3 class="compare-head-title" style="margin-top:0;font-size:15.5px;">${escapeHtml(it.building_name)}</h3>
                   <div class="compare-head-badges">
+                    ${it.is_sibling_room ? `<span class="mini-badge mini-badge-room">같은 건물</span>` : ""}
                     ${it.is_pinned ? `<span class="mini-badge mini-badge-pinned">요청 후보</span>` : ""}
                     ${(it.sources || []).map((s) => `<span class="mini-badge ${s === "SUUMO" ? "mini-badge-suumo" : "mini-badge-koryo"}">${escapeHtml(s)}</span>`).join("")}
                     <span class="mini-badge mini-badge-type">${escapeHtml(it.building_type || "")}</span>
@@ -2819,8 +2824,8 @@
                 ${it.note_ja ? `<div class="compare-note-text" style="padding:8px;background:#f8fafc;border-radius:8px;border:1px solid var(--border);">${escapeHtml(it.note_ja)}</div>` : ""}
                 ${note ? `<div class="compare-price-sub" style="color:#be123c;">내 메모: ${escapeHtml(note)}</div>` : ""}
                 <div class="compare-head-actions">
-                  <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(it.building_id)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
-                  <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(it.building_id)}">📍 3D 지도 보기</button>
+                  <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(mapBid)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(mapBid)}">📍 3D 지도 보기</button>
                   ${
                     window.MitoRoom3D && window.MitoRoom3D.hasModel(it.building_id)
                       ? `<button type="button" class="btn btn-sm btn-room3d" data-open-room3d="${escapeHtml(it.building_id)}">🏠 3D 공간 투어</button>`
@@ -2837,7 +2842,7 @@
   }
 
   function openPhotoLightbox(buildingId, startIndex = 0) {
-    const it = getCompareItems().find((x) => x.building_id === buildingId);
+    const it = getCompareAllCandidates().find((x) => x.building_id === buildingId);
     if (!it || !it.photos || !it.photos.length) {
       showToast("표시할 사진이 없습니다.");
       return;

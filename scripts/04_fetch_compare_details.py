@@ -176,6 +176,7 @@ FEATURE_RULES = [
     ("押入", "벽장(오시이레)"),
     ("煙感知器", "연기감지기"),
     ("シャワー", "샤워"),
+    ("光ファイバー", "광회선(별도계약)"),
 ]
 
 FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９−ー‐－", "0123456789----")
@@ -316,8 +317,15 @@ def parse_koryo_page(session: requests.Session, url: str) -> dict[str, Any]:
             else:
                 idx += 1
 
-    # 이미지: /api/file/image?n=origin/ 경로만 중복 제거
-    photos: list[dict[str, str]] = []
+    m_prop_no = re.search(r"/properties/(\d+)", url)
+    prop_seg_slash = ""
+    if m_prop_no:
+        prop_seg = f"{int(m_prop_no.group(1)):09d}"
+        prop_seg_slash = f"{prop_seg[:3]}/{prop_seg[3:6]}/{prop_seg[6:9]}/"
+
+    # 이미지: /api/file/image?n=origin/ 경로만 중복 제거 (본 매물 폴더/former 우선, 0장일 때 폴백)
+    all_origin_photos: list[dict[str, str]] = []
+    filtered_photos: list[dict[str, str]] = []
     seen_src: set[str] = set()
     for img in doc.xpath("//img"):
         src = (img.get("data-src") or img.get("src") or "").strip()
@@ -328,7 +336,11 @@ def parse_koryo_page(session: requests.Session, url: str) -> dict[str, Any]:
             continue
         seen_src.add(full)
         alt = norm(img.get("alt"))
-        photos.append({"url": full, "caption": alt})
+        entry = {"url": full, "caption": alt}
+        all_origin_photos.append(entry)
+        if prop_seg_slash and (f"origin/{prop_seg_slash}" in full or "origin/former/" in full):
+            filtered_photos.append(entry)
+    photos = filtered_photos if filtered_photos else all_origin_photos
 
     # 좌표 추출
     lat_m = re.findall(r"(36\.\d{5,})", r.text)
@@ -349,7 +361,6 @@ def parse_koryo_page(session: requests.Session, url: str) -> dict[str, Any]:
     b_type = "단독주택" if any(k in f"{h1} {structure}" for k in ("木造2階建", "一戸建", "戸建", "貸家")) and "アパート" not in h1 else ("맨션" if any(k in structure for k in ("RC", "SRC", "鉄筋")) else "아파토")
     m_floors = re.search(r"(\d+)\s*階建", structure)
     floors = int(m_floors.group(1)) if m_floors else (2 if b_type == "단독주택" else 4)
-    m_prop_no = re.search(r"/properties/(\d+)", url)
 
     return {
         "source": "koryo",
@@ -655,13 +666,13 @@ def main() -> int:
     by_bid = {b["building_id"]: b for b in props_data["buildings"]}
     session = requests.Session()
 
-    # 8개 비교 대상 정의
+    # 14개 비교 대상 정의 (기존 9건 순서 유지 + 같은 건물 나머지 5개 호실 추가)
     targets = [
         {"building_id": "b_001", "tag": "즐겨찾기", "urls": [by_bid["b_001"]["rooms"][0]["url"]]},
         {"building_id": "b_003", "tag": "즐겨찾기+요청", "urls": ["https://suumo.jp/chintai/jnc_000108239128/"]},
         {"building_id": "b_008", "tag": "즐겨찾기", "urls": [by_bid["b_008"]["rooms"][0]["url"]]},
-        {"building_id": "b_012", "tag": "즐겨찾기", "urls": [by_bid["b_012"]["rooms"][0]["url"]]},
-        {"building_id": "b_013", "tag": "요청", "urls": ["https://www.koryo-j.co.jp/chintai/properties/8695"]},
+        {"building_id": "b_012", "display_name": "パークレジデンス水戸 303号室", "tag": "즐겨찾기", "urls": [by_bid["b_012"]["rooms"][0]["url"]]},
+        {"building_id": "b_013", "display_name": "パークレジデンス水戸 404号室", "tag": "요청", "urls": ["https://www.koryo-j.co.jp/chintai/properties/8695"]},
         {
             "building_id": "b_016",
             "tag": "즐겨찾기",
@@ -680,6 +691,44 @@ def main() -> int:
         },
         {"building_id": "b_024", "tag": "즐겨찾기+요청", "urls": ["https://suumo.jp/chintai/jnc_000110549836/"]},
         {"building_id": None, "tag": "요청(신규추가)", "urls": ["https://www.koryo-j.co.jp/chintai/properties/207061"]},
+        {
+            "building_id": "b_013_r785",
+            "map_building_id": "b_013",
+            "display_name": "パークレジデンス水戸 1001号室",
+            "tag": "같은건물(다른호실)",
+            "urls": [
+                "https://www.koryo-j.co.jp/chintai/properties/785",
+                "https://suumo.jp/chintai/jnc_000111400655/",
+            ],
+        },
+        {
+            "building_id": "b_012_r933",
+            "map_building_id": "b_012",
+            "display_name": "パークレジデンス水戸 (10층·2LDK)",
+            "tag": "같은건물(다른호실)",
+            "urls": ["https://suumo.jp/chintai/jnc_000110100933/"],
+        },
+        {
+            "building_id": "b_012_r771",
+            "map_building_id": "b_012",
+            "display_name": "パークレジデンス水戸 (9층·2LDK)",
+            "tag": "같은건물(다른호실)",
+            "urls": ["https://suumo.jp/chintai/jnc_000111513771/"],
+        },
+        {
+            "building_id": "b_012_r123",
+            "map_building_id": "b_012",
+            "display_name": "パークレジデンス水戸 1004号室",
+            "tag": "같은건물(다른호실)",
+            "urls": ["https://suumo.jp/chintai/jnc_000110123123/"],
+        },
+        {
+            "building_id": "b_002",
+            "map_building_id": "b_002",
+            "display_name": "デュオヒルズ水戸三の丸タワー 1908号室",
+            "tag": "같은건물(다른호실)",
+            "urls": ["https://www.koryo-j.co.jp/chintai/properties/314787"],
+        },
     ]
 
     raw_results: list[dict[str, Any]] = []
@@ -740,8 +789,13 @@ def main() -> int:
             props_data = json.loads(Path("secondary_data/mito_properties.json").read_text(encoding="utf-8"))
             by_bid = {b["building_id"]: b for b in props_data["buildings"]}
 
-        b_ref = by_bid.get(bid, {})
+        map_bid = t.get("map_building_id") or bid
+        b_ref = by_bid.get(map_bid, {})
         item["building_id"] = bid
+        item["map_building_id"] = map_bid
+        item["is_sibling_room"] = t["tag"] == "같은건물(다른호실)"
+        if t.get("display_name"):
+            item["building_name"] = t["display_name"]
         item["tag"] = t["tag"]
         item["is_pinned"] = "요청" in t["tag"]
         item["is_default_fav"] = "즐겨찾기" in t["tag"]
@@ -751,7 +805,10 @@ def main() -> int:
         if item["rent_man"] is None:
             item["rent_man"] = b_ref.get("min_rent_man")
         if not item["management_fee_yen"] and b_ref.get("rooms"):
-            item["management_fee_yen"] = b_ref["rooms"][0].get("management_fee_yen", 0)
+            target_url_set = set(t["urls"])
+            matched_room = next((rm for rm in b_ref["rooms"] if rm.get("url") in target_url_set), None)
+            ref_room = matched_room or b_ref["rooms"][0]
+            item["management_fee_yen"] = ref_room.get("management_fee_yen", 0)
         item["total_monthly_yen"] = (int(round((item["rent_man"] or 0) * 10000))) + (item["management_fee_yen"] or 0)
         if not item.get("walk_minutes"):
             item["walk_minutes"] = b_ref.get("walk_minutes")
@@ -822,7 +879,7 @@ def main() -> int:
             w.writerow(row)
 
     # 자가 검증
-    assert len(compare_items) == 9, f"기대 9건, 실제 {len(compare_items)}건"
+    assert len(compare_items) == 14, f"기대 14건, 실제 {len(compare_items)}건"
     for it in compare_items:
         assert it["photo_count"] >= 1, f"사진 0장: {it['building_id']}"
         assert len(it["features_ja"]) >= 1, f"설비(일) 0개: {it['building_id']}"
