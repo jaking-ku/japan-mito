@@ -2,17 +2,17 @@
   "metadata": {
     "source": "香陵住販 (koryo-j.co.jp) & SUUMO (suumo.jp)",
     "fetched_at": "2026-12-23T21:17:52+09:00",
-    "valid_count": 208,
-    "building_count": 140,
+    "valid_count": 209,
+    "building_count": 141,
     "excluded_count": 0,
     "source_counts": {
-      "향릉주판": 60,
+      "향릉주판": 61,
       "SUUMO": 148
     },
     "building_type_counts": {
       "맨션": 154,
       "아파토": 18,
-      "단독주택": 36
+      "단독주택": 37
     },
     "layout_counts": {
       "3LDK": 56,
@@ -10371,6 +10371,108 @@
           "lng": 140.467052898685,
           "coord_source": "suumo_kankyo",
           "distance_to_mito_m": 1053.6
+        }
+      ]
+    },
+    {
+      "building_id": "b_144",
+      "coord_key": "36.37274_140.4644",
+      "building_name": "CKハウス B",
+      "building_type": "단독주택",
+      "building_types": [
+        "단독주택"
+      ],
+      "sources": [
+        "향릉주판"
+      ],
+      "address": "茨城県 水戸市備前町",
+      "access": "JR常磐線(取手～いわき) 水戸駅徒歩16分",
+      "lat": 36.372736,
+      "lng": 140.4644,
+      "distance_to_mito_m": 1060.6,
+      "walk_minutes": 16,
+      "min_rent_man": 15.0,
+      "max_rent_man": 15.0,
+      "min_total_yen": 150000,
+      "max_total_yen": 150000,
+      "min_area_sqm": 109.3,
+      "max_area_sqm": 109.3,
+      "layouts": [
+        "3SLDK"
+      ],
+      "structure": "木造2階建",
+      "estimated_floors": 2,
+      "estimated_height_m": 7.0,
+      "built_date": "2017年05月",
+      "image_url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/207/061/02b7dea6-cf58-4d6a-ab8b-c06e95602295.jpg&v=origin",
+      "amenity_tags": [
+        "단독주택",
+        "향릉주판",
+        "추가후보"
+      ],
+      "room_count": 1,
+      "rooms": [
+        {
+          "id": "koryo_207061",
+          "source": "koryo",
+          "source_label": "향릉주판",
+          "building_type": "단독주택",
+          "url": "https://www.koryo-j.co.jp/chintai/properties/207061",
+          "title": "CKハウス B",
+          "building_name": "CKハウス B",
+          "room_number": "B",
+          "address": "茨城県 水戸市備前町",
+          "access": "JR常磐線(取手～いわき) 水戸駅徒歩16分",
+          "walk_minutes": 16,
+          "rent_man": 15.0,
+          "rent_yen": 150000,
+          "management_fee_yen": 0,
+          "total_monthly_yen": 150000,
+          "deposit": "2 ヶ月",
+          "key_money": "2 ヶ月",
+          "parking": "無料(2台)",
+          "layout": "3SLDK",
+          "area_sqm": 109.3,
+          "structure": "木造2階建",
+          "estimated_floors": 2,
+          "estimated_height_m": 7.0,
+          "built_date": "2017年05月",
+          "direction": "東",
+          "move_in": "相談",
+          "property_no": "207061",
+          "updated_date": "2026-12-23",
+          "amenities": [
+            "LPガス",
+            "BS",
+            "CS(110°)",
+            "シャワー",
+            "給湯(追焚)",
+            "冷暖房(2基)",
+            "システムキッチン(3口/ガス)",
+            "食器洗浄機",
+            "洗髪洗面化粧台",
+            "温水洗浄便座",
+            "一坪風呂",
+            "浴室暖房乾燥機",
+            "照明器具",
+            "シューズボックス",
+            "煙感知器",
+            "ペアガラス",
+            "シャッター雨戸(1F)",
+            "ダブルロック",
+            "カラーTVインターホン"
+          ],
+          "amenity_tags": [
+            "단독주택",
+            "향릉주판",
+            "추가후보"
+          ],
+          "image_url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/207/061/02b7dea6-cf58-4d6a-ab8b-c06e95602295.jpg&v=origin",
+          "lat": 36.37273619385039,
+          "lng": 140.46440010674587,
+          "coord_source": "koryo_page",
+          "distance_to_mito_m": 1060.6,
+          "fetched_at": "2026-12-23T21:27:28+09:00"
         }
       ]
     },
@@ -24856,6 +24958,68 @@
       "lng": 140.474049405692,
       "coord_source": "suumo_kankyo",
       "distance_to_mito_m": 488.2
+    },
+    {
+      "id": "koryo_207061",
+      "source": "koryo",
+      "source_label": "향릉주판",
+      "building_type": "단독주택",
+      "url": "https://www.koryo-j.co.jp/chintai/properties/207061",
+      "title": "CKハウス B",
+      "building_name": "CKハウス B",
+      "room_number": "B",
+      "address": "茨城県 水戸市備前町",
+      "access": "JR常磐線(取手～いわき) 水戸駅徒歩16分",
+      "walk_minutes": 16,
+      "rent_man": 15.0,
+      "rent_yen": 150000,
+      "management_fee_yen": 0,
+      "total_monthly_yen": 150000,
+      "deposit": "2 ヶ月",
+      "key_money": "2 ヶ月",
+      "parking": "無料(2台)",
+      "layout": "3SLDK",
+      "area_sqm": 109.3,
+      "structure": "木造2階建",
+      "estimated_floors": 2,
+      "estimated_height_m": 7.0,
+      "built_date": "2017年05月",
+      "direction": "東",
+      "move_in": "相談",
+      "property_no": "207061",
+      "updated_date": "2026-12-23",
+      "amenities": [
+        "LPガス",
+        "BS",
+        "CS(110°)",
+        "シャワー",
+        "給湯(追焚)",
+        "冷暖房(2基)",
+        "システムキッチン(3口/ガス)",
+        "食器洗浄機",
+        "洗髪洗面化粧台",
+        "温水洗浄便座",
+        "一坪風呂",
+        "浴室暖房乾燥機",
+        "照明器具",
+        "シューズボックス",
+        "煙感知器",
+        "ペアガラス",
+        "シャッター雨戸(1F)",
+        "ダブルロック",
+        "カラーTVインターホン"
+      ],
+      "amenity_tags": [
+        "단독주택",
+        "향릉주판",
+        "추가후보"
+      ],
+      "image_url": "https://www.koryo-j.co.jp/api/file/image?n=origin/000/207/061/02b7dea6-cf58-4d6a-ab8b-c06e95602295.jpg&v=origin",
+      "lat": 36.37273619385039,
+      "lng": 140.46440010674587,
+      "coord_source": "koryo_page",
+      "distance_to_mito_m": 1060.6,
+      "fetched_at": "2026-12-23T21:27:28+09:00"
     }
   ]
 }

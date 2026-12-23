@@ -78,6 +78,14 @@
     metadata: null,
     baseBuildings: [],
     filteredBuildings: [],
+    compareData: null,
+    compareFilter: "all",
+    compareMode: "table",
+    lightbox: {
+      title: "",
+      photos: [],
+      index: 0,
+    },
     infraPois: [],
     infraVisible: {
       mart: true,
@@ -471,6 +479,10 @@
         saveSyncMeta();
         applyFilters();
         renderPrepChecklist();
+        updateCompareBadge();
+        if (state.activeView === "compare") {
+          renderCompareView();
+        }
         if (state.selectedBuildingId) {
           renderDetailPanel(state.selectedBuildingId, state.selectedRoomId);
         }
@@ -964,6 +976,10 @@
     }
     saveUserState();
     applyFilters();
+    updateCompareBadge();
+    if (state.activeView === "compare") {
+      renderCompareView();
+    }
     if (state.selectedBuildingId === buildingId) {
       renderDetailPanel(buildingId, state.selectedRoomId);
     }
@@ -2132,6 +2148,399 @@
     });
   }
 
+  // Compare View & Photo Lightbox
+  const KO_ADDR_DICT = [
+    ["茨城県", "이바라키현 "],
+    ["水戸市", "미토시 "],
+    ["三の丸", "산노마루 "],
+    ["桜川", "사쿠라가와 "],
+    ["城南", "조난 "],
+    ["中央", "주오 "],
+    ["備前町", "비젠초 "],
+    ["宮町", "미야마치 "],
+    ["南町", "미나미마치 "],
+    ["泉町", "이즈미초 "],
+    ["千波町", "센바초 "],
+    ["柵町", "사쿠마치 "],
+    ["白梅", "시라우메 "],
+    ["銀杏坂", "이초자카 "],
+    ["大町", "오마치 "],
+    ["五軒町", "고켄초 "],
+    ["梅香", "바이코 "],
+    ["紺屋町", "콘야초 "],
+    ["柳町", "야나기마치 "],
+    ["本町", "혼초 "],
+    ["元吉田町", "모토요시다초 "],
+    ["笠原町", "카사하라초 "],
+    ["見川", "미가와 "],
+    ["見和", "미와 "],
+    ["赤塚", "아카츠카 "],
+    ["根本", "네모토 "],
+    ["青柳町", "아오야기초 "],
+    ["常磐町", "토키와초 "],
+    ["末広町", "스에히로초 "],
+    ["栄町", "사카에초 "],
+    ["西原", "니시하라 "],
+    ["東原", "히가시하라 "],
+    ["文京", "분쿄 "],
+    ["石川", "이시카와 "],
+    ["姫子", "히메코 "],
+    ["浜田", "하마다 "],
+    ["若宮", "와카미야 "],
+    ["城東", "조토 "],
+    ["東桜川", "히가시사쿠라가와 "],
+    ["吉沼町", "요시누마초 "],
+    ["丁目", "초메 "],
+  ];
+
+  const HIGHLIGHT_FEATURES = new Set([
+    "올전력",
+    "오토록",
+    "무인택배함",
+    "욕실건조기",
+    "욕실난방건조기",
+    "바닥난방",
+    "식기세척기",
+    "인터넷무료",
+    "반려동물가능",
+    "반려동물상담",
+    "전용정원",
+    "넓은욕실(1평)",
+    "분양임대",
+    "이중유리",
+    "역까지평지",
+    "인덕션(IH)",
+  ]);
+
+  function translateAddressToKo(addrJa) {
+    if (!addrJa) return "미상";
+    let s = String(addrJa)
+      .replace(/\u3000/g, " ")
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .trim();
+    for (const [ja, ko] of KO_ADDR_DICT) {
+      s = s.replaceAll(ja, ko);
+    }
+    s = s.replace(/\s+/g, " ").trim();
+    s = s.replace(/(산노마루|사쿠라가와|조난|주오|시라우메|미가와|미와|아카츠카|네모토|니시하라|히가시하라|분쿄|이시카와|히메코|하마다|와카미야|조토|히가시사쿠라가와)\s*(\d+)$/, "$1 $2초메");
+    return s;
+  }
+
+  async function loadCompareData() {
+    let data = null;
+    try {
+      const resp = await fetch("./secondary_data/mito_compare_details.json", { cache: "no-store" });
+      if (resp.ok) data = await resp.json();
+    } catch {
+      // file:// CORS fallback
+    }
+    if (!data && window.MITO_COMPARE) data = window.MITO_COMPARE;
+    state.compareData = data;
+  }
+
+  function buildFallbackCompareItem(b, pinnedSet) {
+    const rooms = b.rooms && b.rooms.length ? b.rooms : [b];
+    const r = rooms[0];
+    const areaSqm = r.area_sqm ?? b.min_area_sqm ?? null;
+    const builtYear = parseBuiltYear(r.built_date || b.built_date);
+    const age = builtYear ? Math.max(0, 2026 - builtYear) : null;
+    const builtKo = builtYear ? `${formatBuiltYearLabel(r.built_date || b.built_date)} (축 ${age}년)` : "미상";
+    const imgUrl = r.image_url || b.image_url || "";
+    const photos = imgUrl ? [{ url: imgUrl, caption: `${b.building_name} 대표 사진` }] : [];
+    const feats = Array.from(new Set([...(r.amenity_tags || []), ...(b.amenity_tags || [])]));
+    return {
+      building_id: b.building_id,
+      building_name: b.building_name,
+      building_type: b.building_type || (b.building_types && b.building_types[0]) || "아파토",
+      sources: b.sources || [r.source_label || "향릉주판"],
+      url: r.url || b.url || "",
+      alt_url: "",
+      is_pinned: pinnedSet.has(b.building_id),
+      rent_man: r.rent_man ?? b.min_rent_man ?? null,
+      management_fee_yen: r.management_fee_yen || 0,
+      total_monthly_yen: r.total_monthly_yen || Math.round(((r.rent_man ?? b.min_rent_man) || 0) * 10000),
+      deposit: r.deposit || "−",
+      key_money: r.key_money || "−",
+      parking: r.parking || "−",
+      address_ja: b.address || "",
+      address_ko: translateAddressToKo(b.address || ""),
+      walk_text: r.access || b.access || "",
+      walk_minutes: r.walk_minutes ?? b.walk_minutes ?? null,
+      layout: r.layout || (b.layouts && b.layouts[0]) || "",
+      direction: r.direction || "",
+      built_date: r.built_date || b.built_date || "",
+      built_label_ko: builtKo,
+      area_sqm: areaSqm,
+      area_pyeong: areaSqm ? Math.round((Number(areaSqm) / 3.3058) * 10) / 10 : null,
+      structure: r.structure || b.structure || "",
+      note_ja: "",
+      features_ko: feats,
+      features_ja: [],
+      photos,
+      photo_count: photos.length,
+    };
+  }
+
+  function getCompareUnionIds() {
+    const pinned = (state.compareData && state.compareData.pinned_building_ids) || [];
+    const favs = state.user.favorites || [];
+    return Array.from(new Set([...pinned, ...favs]));
+  }
+
+  function updateCompareBadge() {
+    const el = document.getElementById("nav-compare-count");
+    if (el) el.textContent = String(getCompareUnionIds().length);
+  }
+
+  function getCompareItems() {
+    const pinnedList = (state.compareData && state.compareData.pinned_building_ids) || [];
+    const pinnedSet = new Set(pinnedList);
+    const favSet = new Set(state.user.favorites || []);
+    const unionIds = getCompareUnionIds();
+
+    let targetIds = unionIds;
+    if (state.compareFilter === "fav") {
+      targetIds = unionIds.filter((id) => favSet.has(id));
+    } else if (state.compareFilter === "pinned") {
+      targetIds = pinnedList;
+    }
+
+    const detailMap = (state.compareData && state.compareData.by_building_id) || {};
+    const bMap = new Map(getAllBuildings().map((b) => [b.building_id, b]));
+    const items = [];
+    for (const id of targetIds) {
+      if (detailMap[id]) {
+        items.push({ ...detailMap[id], is_pinned: pinnedSet.has(id), is_fav: favSet.has(id) });
+      } else if (bMap.has(id)) {
+        items.push({ ...buildFallbackCompareItem(bMap.get(id), pinnedSet), is_fav: favSet.has(id) });
+      }
+    }
+    return items;
+  }
+
+  function renderFeatureTagsHtml(features) {
+    if (!features || !features.length) return `<span class="muted">정보 없음</span>`;
+    return `<div class="feature-tag-list">${features
+      .map((f) => `<span class="feature-tag ${HIGHLIGHT_FEATURES.has(f) ? "feature-tag-highlight" : ""}">${escapeHtml(f)}</span>`)
+      .join("")}</div>`;
+  }
+
+  function renderCompareView() {
+    updateCompareBadge();
+    const items = getCompareItems();
+    const statsEl = document.getElementById("compare-stats");
+    const tableWrap = document.getElementById("compare-table-wrap");
+    const cardsWrap = document.getElementById("compare-cards-wrap");
+    if (!tableWrap || !cardsWrap) return;
+
+    const totalPhotos = items.reduce((acc, it) => acc + (it.photos ? it.photos.length : 0), 0);
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <span class="compare-stat-pill">비교 ${items.length}곳</span>
+        <span class="compare-stat-pill">사진 총 ${totalPhotos}장</span>
+      `;
+    }
+
+    tableWrap.hidden = state.compareMode !== "table";
+    cardsWrap.hidden = state.compareMode !== "cards";
+
+    if (items.length === 0) {
+      const emptyHtml = `<div class="empty-state">표시할 비교 매물이 없습니다. 지도에서 매물을 찜(★)하거나 필터를 "전체 비교"로 바꿔 주세요.</div>`;
+      tableWrap.innerHTML = emptyHtml;
+      cardsWrap.innerHTML = emptyHtml;
+      return;
+    }
+
+    if (state.compareMode === "table") {
+      const headCols = items
+        .map((it) => {
+          const thumb = it.photos && it.photos[0] ? it.photos[0].url : "";
+          const note = state.user.propertyNotes[it.building_id] || "";
+          return `
+            <th class="compare-col-head" scope="col">
+              <button type="button" class="compare-photo-btn" data-open-lightbox="${escapeHtml(it.building_id)}" data-photo-idx="0" aria-label="${escapeHtml(it.building_name)} 사진 모두 보기">
+                ${
+                  thumb
+                    ? `<img src="${escapeHtml(thumb)}" alt="${escapeHtml(it.building_name)}" loading="lazy" referrerpolicy="no-referrer" />`
+                    : `<div class="hero-placeholder"><span>사진 없음</span></div>`
+                }
+                <span class="compare-photo-count">📷 ${it.photos ? it.photos.length : 0}장 모두 보기</span>
+              </button>
+              <div class="compare-head-title">${escapeHtml(it.building_name)}</div>
+              <div class="compare-head-badges">
+                ${it.is_pinned ? `<span class="mini-badge mini-badge-pinned">요청 후보</span>` : ""}
+                ${(it.sources || []).map((s) => `<span class="mini-badge ${s === "SUUMO" ? "mini-badge-suumo" : "mini-badge-koryo"}">${escapeHtml(s)}</span>`).join("")}
+                <span class="mini-badge mini-badge-type">${escapeHtml(it.building_type || "")}</span>
+              </div>
+              <div class="compare-head-actions">
+                <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(it.building_id)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
+                <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(it.building_id)}">📍 지도</button>
+                ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="btn btn-sm btn-station">공식 ↗</a>` : ""}
+              </div>
+              ${note ? `<div class="compare-price-sub" style="color:#be123c;margin-top:6px;">메모: ${escapeHtml(note)}</div>` : ""}
+            </th>`;
+        })
+        .join("");
+
+      const makeRow = (label, fn) => `
+        <tr>
+          <th class="compare-row-label" scope="row">${escapeHtml(label)}</th>
+          ${items.map((it) => `<td>${fn(it)}</td>`).join("")}
+        </tr>`;
+
+      tableWrap.innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th class="compare-row-label" scope="col">항목 / 매물</th>
+              ${headCols}
+            </tr>
+          </thead>
+          <tbody>
+            ${makeRow("월세 · 비용", (it) => `
+              <span class="compare-price-main">${escapeHtml(formatMan(it.rent_man))}</span>
+              <span class="compare-price-sub">관리비 ${escapeHtml(formatYen(it.management_fee_yen))} · 월합계 ${escapeHtml(formatYen(it.total_monthly_yen))}</span>
+              <span class="compare-price-sub">시키킨 ${escapeHtml(it.deposit || "−")} / 레이킨 ${escapeHtml(it.key_money || "−")}</span>
+              <span class="compare-price-sub">주차: ${escapeHtml(it.parking || "−")}</span>
+            `)}
+            ${makeRow("일본어 주소", (it) => `<span class="compare-addr-ja">${escapeHtml(it.address_ja || "미상")}</span>`)}
+            ${makeRow("한국어 주소", (it) => `<span class="compare-addr-ko">${escapeHtml(it.address_ko || "미상")}</span>`)}
+            ${makeRow("역 도보", (it) => `
+              <strong>${it.walk_minutes ? `미토역 도보 ${it.walk_minutes}분` : "도보 정보 확인 필요"}</strong>
+              ${it.walk_text ? `<span class="compare-price-sub">${escapeHtml(it.walk_text)}</span>` : ""}
+            `)}
+            ${makeRow("배치 (간도리)", (it) => `
+              <strong>${escapeHtml(formatLayoutLabel(it.layout) || "미상")}</strong>
+              ${it.direction ? `<span class="compare-price-sub">방향: ${escapeHtml(it.direction)}</span>` : ""}
+              ${it.structure ? `<span class="compare-price-sub">구조: ${escapeHtml(it.structure)}</span>` : ""}
+            `)}
+            ${makeRow("축년수", (it) => `
+              <strong>${escapeHtml(it.built_label_ko || "미상")}</strong>
+              ${it.built_date ? `<span class="compare-price-sub">원문: ${escapeHtml(it.built_date)}</span>` : ""}
+            `)}
+            ${makeRow("전용면적", (it) => `
+              <strong>${it.area_sqm ? `${escapeHtml(it.area_sqm)}㎡` : "미상"}</strong>
+              ${it.area_pyeong ? `<span class="compare-price-sub">약 ${escapeHtml(it.area_pyeong)}평</span>` : ""}
+            `)}
+            ${makeRow("방 특징 · 설비", (it) => renderFeatureTagsHtml(it.features_ko))}
+            ${makeRow("비고 · 링크", (it) => `
+              ${it.note_ja ? `<div class="compare-note-text">${escapeHtml(it.note_ja)}</div>` : `<span class="muted">별도 비고 없음</span>`}
+              ${it.alt_url ? `<div style="margin-top:6px;"><a href="${escapeHtml(it.alt_url)}" target="_blank" rel="noopener" class="infra-popup-link">다른 출처 링크 보기 ↗</a></div>` : ""}
+            `)}
+          </tbody>
+        </table>
+      `;
+    } else {
+      cardsWrap.innerHTML = items
+        .map((it) => {
+          const photos = it.photos || [];
+          const mainPhoto = photos[0] ? photos[0].url : "";
+          const note = state.user.propertyNotes[it.building_id] || "";
+          return `
+            <article class="compare-card">
+              <button type="button" class="compare-photo-btn" style="border-radius:0;border:0;border-bottom:1px solid var(--border);" data-open-lightbox="${escapeHtml(it.building_id)}" data-photo-idx="0">
+                ${mainPhoto ? `<img src="${escapeHtml(mainPhoto)}" alt="${escapeHtml(it.building_name)}" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="hero-placeholder"><span>사진 없음</span></div>`}
+                <span class="compare-photo-count">📷 ${photos.length}장 전체 보기</span>
+              </button>
+              ${
+                photos.length > 1
+                  ? `<div class="compare-thumb-strip" aria-label="${escapeHtml(it.building_name)} 사진 미리보기">
+                      ${photos
+                        .map(
+                          (ph, idx) => `<button type="button" class="compare-thumb-btn" data-open-lightbox="${escapeHtml(it.building_id)}" data-photo-idx="${idx}" title="${escapeHtml(ph.caption || `사진 ${idx + 1}`)}"><img src="${escapeHtml(ph.url)}" alt="${escapeHtml(ph.caption || `사진 ${idx + 1}`)}" loading="lazy" referrerpolicy="no-referrer" /></button>`
+                        )
+                        .join("")}
+                    </div>`
+                  : ""
+              }
+              <div class="compare-card-body">
+                <div>
+                  <h3 class="compare-head-title" style="margin-top:0;font-size:15.5px;">${escapeHtml(it.building_name)}</h3>
+                  <div class="compare-head-badges">
+                    ${it.is_pinned ? `<span class="mini-badge mini-badge-pinned">요청 후보</span>` : ""}
+                    ${(it.sources || []).map((s) => `<span class="mini-badge ${s === "SUUMO" ? "mini-badge-suumo" : "mini-badge-koryo"}">${escapeHtml(s)}</span>`).join("")}
+                    <span class="mini-badge mini-badge-type">${escapeHtml(it.building_type || "")}</span>
+                  </div>
+                  <span class="compare-price-main">${escapeHtml(formatMan(it.rent_man))} <small style="font-size:12px;font-weight:500;color:#64748b;">(관리비 ${escapeHtml(formatYen(it.management_fee_yen))} · 월합계 ${escapeHtml(formatYen(it.total_monthly_yen))})</small></span>
+                </div>
+                <div class="compare-card-specs">
+                  <div class="compare-card-spec"><span>일본어 주소</span><strong>${escapeHtml(it.address_ja || "미상")}</strong></div>
+                  <div class="compare-card-spec"><span>한국어 주소</span><strong style="color:#0f766e;">${escapeHtml(it.address_ko || "미상")}</strong></div>
+                  <div class="compare-card-spec"><span>역 도보</span><strong>${it.walk_minutes ? `미토역 도보 ${it.walk_minutes}분` : "확인 필요"}</strong></div>
+                  <div class="compare-card-spec"><span>배치 / 방향</span><strong>${escapeHtml(formatLayoutLabel(it.layout) || "미상")}${it.direction ? ` · ${escapeHtml(it.direction)}` : ""}</strong></div>
+                  <div class="compare-card-spec"><span>축년수</span><strong>${escapeHtml(it.built_label_ko || "미상")}</strong></div>
+                  <div class="compare-card-spec"><span>전용면적</span><strong>${it.area_sqm ? `${escapeHtml(it.area_sqm)}㎡ (${escapeHtml(it.area_pyeong)}평)` : "미상"}</strong></div>
+                  <div class="compare-card-spec"><span>시키킨 / 레이킨</span><strong>${escapeHtml(it.deposit || "−")} / ${escapeHtml(it.key_money || "−")}</strong></div>
+                  <div class="compare-card-spec"><span>주차장</span><strong>${escapeHtml(it.parking || "−")}</strong></div>
+                </div>
+                <div>
+                  <span class="filter-section-label" style="display:block;margin-bottom:5px;">방 특징 · 설비 (${(it.features_ko || []).length}개)</span>
+                  ${renderFeatureTagsHtml(it.features_ko)}
+                </div>
+                ${it.note_ja ? `<div class="compare-note-text" style="padding:8px;background:#f8fafc;border-radius:8px;border:1px solid var(--border);">${escapeHtml(it.note_ja)}</div>` : ""}
+                ${note ? `<div class="compare-price-sub" style="color:#be123c;">내 메모: ${escapeHtml(note)}</div>` : ""}
+                <div class="compare-head-actions">
+                  <button type="button" class="btn btn-sm ${it.is_fav ? "btn-primary" : "btn-outline"}" data-compare-fav="${escapeHtml(it.building_id)}">${it.is_fav ? "★ 찜됨" : "☆ 찜"}</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-compare-map="${escapeHtml(it.building_id)}">📍 3D 지도 보기</button>
+                  ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="btn btn-sm btn-station">공식 보기 ↗</a>` : ""}
+                  ${it.alt_url ? `<a href="${escapeHtml(it.alt_url)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">다른 출처 ↗</a>` : ""}
+                </div>
+              </div>
+            </article>`;
+        })
+        .join("");
+    }
+  }
+
+  function openPhotoLightbox(buildingId, startIndex = 0) {
+    const it = getCompareItems().find((x) => x.building_id === buildingId);
+    if (!it || !it.photos || !it.photos.length) {
+      showToast("표시할 사진이 없습니다.");
+      return;
+    }
+    state.lightbox = {
+      title: it.building_name,
+      photos: it.photos,
+      index: Math.max(0, Math.min(startIndex, it.photos.length - 1)),
+    };
+    renderLightbox();
+    const dlg = document.getElementById("photo-lightbox-dialog");
+    if (dlg && !dlg.open) dlg.showModal();
+  }
+
+  function renderLightbox() {
+    const { title, photos, index } = state.lightbox;
+    if (!photos.length) return;
+    const cur = photos[index];
+    const tEl = document.getElementById("lightbox-title");
+    const cEl = document.getElementById("lightbox-counter");
+    const imgEl = document.getElementById("lightbox-img");
+    const capEl = document.getElementById("lightbox-caption");
+    const thumbsEl = document.getElementById("lightbox-thumbs");
+    if (tEl) tEl.textContent = title;
+    if (cEl) cEl.textContent = `${index + 1} / ${photos.length}`;
+    if (imgEl) {
+      imgEl.src = cur.url;
+      imgEl.alt = cur.caption || `${title} 사진 ${index + 1}`;
+    }
+    if (capEl) capEl.textContent = cur.caption || `${title} 사진 ${index + 1}`;
+    if (thumbsEl) {
+      thumbsEl.innerHTML = photos
+        .map(
+          (ph, i) => `<button type="button" class="lightbox-thumb ${i === index ? "is-active" : ""}" data-lb-idx="${i}"><img src="${escapeHtml(ph.url)}" alt="${escapeHtml(ph.caption || `사진 ${i + 1}`)}" loading="lazy" referrerpolicy="no-referrer" /></button>`
+        )
+        .join("");
+      thumbsEl.querySelector(".lightbox-thumb.is-active")?.scrollIntoView({ inline: "center", block: "nearest" });
+    }
+  }
+
+  function stepLightbox(delta) {
+    const n = state.lightbox.photos.length;
+    if (!n) return;
+    state.lightbox.index = (state.lightbox.index + delta + n) % n;
+    renderLightbox();
+  }
+
   // Navigation
   function setActiveView(view) {
     state.activeView = view;
@@ -2140,9 +2549,13 @@
       t.classList.toggle("is-active", t.dataset.viewTarget === view);
     });
     document.getElementById("map-workspace")?.classList.toggle("is-active", view === "map");
+    document.getElementById("compare-workspace")?.classList.toggle("is-active", view === "compare");
     document.getElementById("prep-workspace")?.classList.toggle("is-active", view === "prep");
     if (view === "map" && map) {
       setTimeout(() => map.resize(), 80);
+    }
+    if (view === "compare") {
+      renderCompareView();
     }
     if (view === "prep") {
       renderPrepChecklist();
@@ -2157,6 +2570,8 @@
     });
     if (tab === "prep") {
       setActiveView("prep");
+    } else if (tab === "compare") {
+      setActiveView("compare");
     } else {
       setActiveView("map");
       if (tab === "map" && map) {
@@ -2600,6 +3015,54 @@
       backupStatus.textContent = "초기화되었습니다.";
     });
 
+    // Compare workspace events
+    document.querySelectorAll("#compare-filter-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.compareFilter = chip.dataset.compareFilter;
+        document.querySelectorAll("#compare-filter-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        renderCompareView();
+      });
+    });
+    document.querySelectorAll("#compare-mode-chips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.compareMode = chip.dataset.compareMode;
+        document.querySelectorAll("#compare-mode-chips .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        renderCompareView();
+      });
+    });
+    document.getElementById("compare-workspace")?.addEventListener("click", (e) => {
+      const lbBtn = e.target.closest("[data-open-lightbox]");
+      if (lbBtn) {
+        openPhotoLightbox(lbBtn.dataset.openLightbox, Number(lbBtn.dataset.photoIdx || 0));
+        return;
+      }
+      const favBtn = e.target.closest("[data-compare-fav]");
+      if (favBtn) {
+        toggleFavorite(favBtn.dataset.compareFav);
+        return;
+      }
+      const mapBtn = e.target.closest("[data-compare-map]");
+      if (mapBtn) {
+        const bid = mapBtn.dataset.compareMap;
+        setMobileTab("map");
+        setTimeout(() => selectBuilding(bid, true), 120);
+      }
+    });
+    document.getElementById("btn-lightbox-prev")?.addEventListener("click", () => stepLightbox(-1));
+    document.getElementById("btn-lightbox-next")?.addEventListener("click", () => stepLightbox(1));
+    document.getElementById("lightbox-thumbs")?.addEventListener("click", (e) => {
+      const tb = e.target.closest("[data-lb-idx]");
+      if (!tb) return;
+      state.lightbox.index = Number(tb.dataset.lbIdx || 0);
+      renderLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      const dlg = document.getElementById("photo-lightbox-dialog");
+      if (!dlg || !dlg.open) return;
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      else if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
     // Dialog close buttons
     document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2636,10 +3099,11 @@
     loadSyncMeta();
     bindEvents();
     setMobileTab("map");
-    await Promise.all([loadPropertyData(), loadInfraData()]);
+    await Promise.all([loadPropertyData(), loadInfraData(), loadCompareData()]);
     setFiltersCollapsed(window.innerWidth < 960);
     applyFilters();
     renderPrepChecklist();
+    updateCompareBadge();
     initMap();
     updateSyncUI();
     await pullSharedBoard(true, true);
