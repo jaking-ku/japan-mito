@@ -5,6 +5,7 @@
   const SYNC_STORAGE_KEY = "mito_portal_sync_v1";
   const SUPABASE_URL = "https://fnljnuoxwambcwrhapjz.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5IJRkrBFMClJwghPGPTguw_GH6jO_2R";
+  const DEFAULT_ROOM_CODE = "mito-couple-shared-2027";
   const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
   const DEFAULT_STATION = {
@@ -122,7 +123,6 @@
   let syncPushTimer = null;
   let syncPollTimer = null;
   let syncState = {
-    roomCode: "",
     memberName: "남자친구",
     lastUpdatedAt: "",
     lastUpdatedBy: "",
@@ -177,19 +177,18 @@
     } catch (e) {
       console.warn("로컬 저장소 저장 실패:", e);
     }
-    if (!skipRemotePush && syncState.roomCode && syncState.roomCode.length >= 6) {
+    if (!skipRemotePush) {
       scheduleSyncPush();
     }
   }
 
-  // Supabase 커플 실시간 공유 (SHA-256 해시 + x-room-key RLS)
+  // Supabase 커플 자동 실시간 공유 (고정 공유 키 SHA-256 해시 + x-room-key RLS)
   function loadSyncMeta() {
     try {
       const raw = localStorage.getItem(SYNC_STORAGE_KEY);
       if (raw) {
         const p = JSON.parse(raw);
         if (p && typeof p === "object") {
-          syncState.roomCode = typeof p.roomCode === "string" ? p.roomCode : "";
           syncState.memberName = p.memberName === "여자친구" ? "여자친구" : "남자친구";
           syncState.lastUpdatedAt = typeof p.lastUpdatedAt === "string" ? p.lastUpdatedAt : "";
           syncState.lastUpdatedBy = typeof p.lastUpdatedBy === "string" ? p.lastUpdatedBy : "";
@@ -205,7 +204,6 @@
       localStorage.setItem(
         SYNC_STORAGE_KEY,
         JSON.stringify({
-          roomCode: syncState.roomCode,
           memberName: syncState.memberName,
           lastUpdatedAt: syncState.lastUpdatedAt,
           lastUpdatedBy: syncState.lastUpdatedBy,
@@ -297,18 +295,64 @@
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
   }
 
+  function normalizeUserPayload(raw) {
+    const p = raw && typeof raw === "object" ? raw : {};
+    return {
+      favorites: Array.isArray(p.favorites) ? p.favorites : [],
+      propertyNotes: p.propertyNotes && typeof p.propertyNotes === "object" ? p.propertyNotes : {},
+      customBuildings: Array.isArray(p.customBuildings) ? p.customBuildings : [],
+      targetDate: p.targetDate || "2027-04-01",
+      checkedTasks: p.checkedTasks && typeof p.checkedTasks === "object" ? p.checkedTasks : {},
+      taskNotes: p.taskNotes && typeof p.taskNotes === "object" ? p.taskNotes : {},
+      customTasks: Array.isArray(p.customTasks) ? p.customTasks : [],
+    };
+  }
+
+  function hasLocalUserData(u) {
+    return (
+      u.favorites.length > 0 ||
+      Object.keys(u.propertyNotes).length > 0 ||
+      u.customBuildings.length > 0 ||
+      Object.keys(u.checkedTasks).length > 0 ||
+      Object.keys(u.taskNotes).length > 0 ||
+      u.customTasks.length > 0
+    );
+  }
+
+  function mergeById(serverArr, localArr, key) {
+    const seen = new Set(serverArr.map((item) => item && item[key]));
+    const merged = [...serverArr];
+    for (const item of localArr) {
+      const id = item && item[key];
+      if (!seen.has(id)) {
+        merged.push(item);
+        seen.add(id);
+      }
+    }
+    return merged;
+  }
+
+  function mergeUserStates(serverUser, localUser) {
+    const favorites = Array.from(new Set([...serverUser.favorites, ...localUser.favorites]));
+    const propertyNotes = { ...localUser.propertyNotes, ...serverUser.propertyNotes };
+    const checkedTasks = { ...localUser.checkedTasks, ...serverUser.checkedTasks };
+    const taskNotes = { ...localUser.taskNotes, ...serverUser.taskNotes };
+    const customBuildings = mergeById(serverUser.customBuildings, localUser.customBuildings, "building_id");
+    const customTasks = mergeById(serverUser.customTasks, localUser.customTasks, "id");
+    const targetDate = serverUser.targetDate !== "2027-04-01" ? serverUser.targetDate : localUser.targetDate;
+    return { favorites, propertyNotes, customBuildings, targetDate, checkedTasks, taskNotes, customTasks };
+  }
+
   function updateSyncUI(msgText) {
     const btn = document.getElementById("btn-open-sync");
     const label = document.getElementById("sync-btn-label");
     const statusBox = document.getElementById("sync-status-box");
     const msgEl = document.getElementById("sync-msg");
-    const codeInput = document.getElementById("sync-room-code");
     const memberSel = document.getElementById("sync-member-select");
 
-    const active = Boolean(syncState.roomCode && syncState.connected);
+    const active = Boolean(syncState.connected);
     if (btn) btn.classList.toggle("is-connected", active);
-    if (label) label.textContent = active ? "공유 중" : "커플 공유";
-    if (codeInput && document.activeElement !== codeInput) codeInput.value = syncState.roomCode;
+    if (label) label.textContent = active ? "자동 공유 중" : "자동 공유";
     if (memberSel) memberSel.value = syncState.memberName;
 
     if (statusBox) {
@@ -316,11 +360,9 @@
       if (active) {
         const t = formatSyncTime(syncState.lastUpdatedAt);
         const by = syncState.lastUpdatedBy ? ` · 최근 수정: ${syncState.lastUpdatedBy}` : "";
-        statusBox.textContent = `연결됨${by}${t ? ` (${t})` : ""}`;
-      } else if (syncState.roomCode) {
-        statusBox.textContent = "연결 대기 중 (네트워크 확인 또는 재연결 필요)";
+        statusBox.textContent = `자동 공유 중${by}${t ? ` (${t})` : ""}`;
       } else {
-        statusBox.textContent = "미연결 (현재 이 기기에만 저장 중)";
+        statusBox.textContent = "연결 대기 중 (네트워크 확인 필요)";
       }
     }
     if (msgEl && typeof msgText === "string") msgEl.textContent = msgText;
@@ -334,8 +376,7 @@
   }
 
   async function pushSharedBoard(silent = false) {
-    const code = (syncState.roomCode || "").trim();
-    if (code.length < 6) return false;
+    const code = DEFAULT_ROOM_CODE;
     try {
       const hash = await sha256Hex(code);
       const nowIso = new Date().toISOString();
@@ -373,8 +414,7 @@
   }
 
   async function pullSharedBoard(silent = false, uploadIfMissing = false) {
-    const code = (syncState.roomCode || "").trim();
-    if (code.length < 6) return false;
+    const code = DEFAULT_ROOM_CODE;
     try {
       const hash = await sha256Hex(code);
       const url = `${SUPABASE_URL}/rest/v1/shared_boards?room_hash=eq.${hash}&select=payload,updated_by,updated_at`;
@@ -392,24 +432,24 @@
           return await pushSharedBoard(silent);
         }
         syncState.connected = true;
-        updateSyncUI(silent ? undefined : "새 공유 공간입니다. 저장 버튼을 눌러 동기화를 시작하세요.");
+        updateSyncUI(silent ? undefined : "아직 저장된 공유 데이터가 없습니다.");
         return true;
       }
       const row = rows[0];
       syncState.connected = true;
       const serverTs = row.updated_at || "";
-      const isNewer = !syncState.lastUpdatedAt || new Date(serverTs).getTime() > new Date(syncState.lastUpdatedAt).getTime();
+      const isFirstSync = !syncState.lastUpdatedAt;
+      const isNewer = isFirstSync || new Date(serverTs).getTime() > new Date(syncState.lastUpdatedAt).getTime();
       if (isNewer && row.payload && typeof row.payload === "object") {
-        const p = row.payload;
-        state.user = {
-          favorites: Array.isArray(p.favorites) ? p.favorites : [],
-          propertyNotes: p.propertyNotes || {},
-          customBuildings: Array.isArray(p.customBuildings) ? p.customBuildings : [],
-          targetDate: p.targetDate || "2027-04-01",
-          checkedTasks: p.checkedTasks || {},
-          taskNotes: p.taskNotes || {},
-          customTasks: Array.isArray(p.customTasks) ? p.customTasks : [],
-        };
+        const serverUser = normalizeUserPayload(row.payload);
+        // 최초 자동 연결 시 기존 로컬 데이터가 사라지지 않도록 합집합 병합 보호
+        let nextUser = serverUser;
+        let shouldPushMerged = false;
+        if (isFirstSync && hasLocalUserData(state.user)) {
+          nextUser = mergeUserStates(serverUser, state.user);
+          shouldPushMerged = JSON.stringify(nextUser) !== JSON.stringify(serverUser);
+        }
+        state.user = nextUser;
         saveUserState(true);
         syncState.lastUpdatedAt = serverTs;
         syncState.lastUpdatedBy = row.updated_by || "";
@@ -419,8 +459,11 @@
         if (state.selectedBuildingId) {
           renderDetailPanel(state.selectedBuildingId, state.selectedRoomId);
         }
-        if (!silent) showToast("최신 커플 공유 데이터를 불러왔습니다.");
-        updateSyncUI(silent ? undefined : "최신 공유 데이터를 반영했습니다.");
+        if (shouldPushMerged) {
+          await pushSharedBoard(true);
+        }
+        if (!silent) showToast("최신 공유 데이터를 불러왔습니다.");
+        updateSyncUI(silent ? undefined : shouldPushMerged ? "기존 내 기록과 서버 데이터를 병합해 반영했습니다." : "최신 공유 데이터를 반영했습니다.");
       } else {
         syncState.lastUpdatedAt = serverTs;
         syncState.lastUpdatedBy = row.updated_by || syncState.lastUpdatedBy;
@@ -438,33 +481,11 @@
 
   function startSyncPolling() {
     clearInterval(syncPollTimer);
-    if (!syncState.roomCode || syncState.roomCode.length < 6) return;
     syncPollTimer = setInterval(() => {
-      if (document.visibilityState === "visible" && syncState.roomCode) {
+      if (document.visibilityState === "visible") {
         pullSharedBoard(true, false);
       }
     }, 10000);
-  }
-
-  function consumeInviteHash() {
-    const h = window.location.hash || "";
-    const m = h.match(/^#code=(.+)$/);
-    if (!m) return false;
-    try {
-      const code = decodeURIComponent(m[1]).trim();
-      if (code.length >= 6) {
-        syncState.roomCode = code;
-        syncState.lastUpdatedAt = "";
-        saveSyncMeta();
-        if (window.history && window.history.replaceState) {
-          window.history.replaceState(null, "", window.location.pathname + window.location.search);
-        }
-        return true;
-      }
-    } catch {
-      // ignore invalid hash
-    }
-    return false;
   }
 
   function haversineMeters(lat1, lng1, lat2, lng2) {
@@ -2298,62 +2319,11 @@
       syncState.memberName = e.target.value;
       saveSyncMeta();
     });
-    document.getElementById("btn-gen-room-code")?.addEventListener("click", () => {
-      const chars = "abcdefghijkmnpqrstuvwxyz23456789";
-      let rnd = "mito-";
-      for (let i = 0; i < 8; i++) rnd += chars[Math.floor(Math.random() * chars.length)];
-      document.getElementById("sync-room-code").value = rnd;
-      document.getElementById("sync-msg").textContent = "새 공유 코드를 생성했습니다. [연결 및 동기화]를 눌러 주세요.";
-    });
-    document.getElementById("btn-sync-connect")?.addEventListener("click", async () => {
-      const code = (document.getElementById("sync-room-code").value || "").trim();
-      if (code.length < 6) {
-        updateSyncUI("비밀 공유 코드는 6자 이상 입력해 주세요.");
-        return;
-      }
-      syncState.roomCode = code;
-      syncState.memberName = document.getElementById("sync-member-select").value || "남자친구";
-      syncState.lastUpdatedAt = "";
-      saveSyncMeta();
-      updateSyncUI("연결 중...");
-      await pullSharedBoard(false, true);
-      startSyncPolling();
-    });
     document.getElementById("btn-sync-pull")?.addEventListener("click", async () => {
-      if (!syncState.roomCode || syncState.roomCode.length < 6) {
-        updateSyncUI("먼저 비밀 공유 코드를 연결해 주세요.");
-        return;
-      }
-      await pullSharedBoard(false, false);
-    });
-    document.getElementById("btn-copy-invite")?.addEventListener("click", async () => {
-      const code = (syncState.roomCode || document.getElementById("sync-room-code").value || "").trim();
-      if (code.length < 6) {
-        updateSyncUI("먼저 6자 이상 비밀 공유 코드를 입력·연결해 주세요.");
-        return;
-      }
-      const baseUrl = window.location.origin + window.location.pathname;
-      const inviteUrl = `${baseUrl}#code=${encodeURIComponent(code)}`;
-      try {
-        await navigator.clipboard.writeText(inviteUrl);
-        updateSyncUI("초대 링크를 복사했습니다! 카카오톡으로 여자친구에게 보내세요.");
-        showToast("초대 링크 복사 완료");
-      } catch {
-        prompt("아래 초대 링크를 복사해 보내세요:", inviteUrl);
-      }
-    });
-    document.getElementById("btn-sync-disconnect")?.addEventListener("click", () => {
-      if (!confirm("이 기기에서 커플 실시간 공유 연결을 해제할까요? (내 기기 데이터는 유지됩니다)")) return;
-      clearInterval(syncPollTimer);
-      syncState.roomCode = "";
-      syncState.connected = false;
-      syncState.lastUpdatedAt = "";
-      syncState.lastUpdatedBy = "";
-      saveSyncMeta();
-      updateSyncUI("연결이 해제되었습니다.");
+      await pullSharedBoard(false, true);
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && syncState.roomCode) {
+      if (document.visibilityState === "visible") {
         pullSharedBoard(true, false);
       }
     });
@@ -2453,7 +2423,6 @@
   async function bootstrap() {
     loadUserState();
     loadSyncMeta();
-    const invited = consumeInviteHash();
     bindEvents();
     setMobileTab("map");
     await loadPropertyData();
@@ -2462,11 +2431,8 @@
     renderPrepChecklist();
     initMap();
     updateSyncUI();
-    if (syncState.roomCode && syncState.roomCode.length >= 6) {
-      await pullSharedBoard(!invited, invited);
-      startSyncPolling();
-      if (invited) showToast("초대 링크로 커플 공유에 연결되었습니다!");
-    }
+    await pullSharedBoard(true, true);
+    startSyncPolling();
   }
 
   document.addEventListener("DOMContentLoaded", bootstrap);
