@@ -99,7 +99,13 @@
   * 웹사이트 업데이트: `출처(전체/향릉주판/SUUMO)` 및 `유형(전체/맨션/단독주택/아파토)` 필터 칩, 월세 범위(최소 20만엔 / 최대 25만엔까지 확장), **준공년도 필터(향릉주판 `YYYY年MM月` 및 SUUMO `新築`/`築N年` 통합 파싱) 및 `신축순` 정렬**, 출처·유형 배지, 버스 이동 표기 및 동적 공식 링크 문구 추가
 * **출향자 설명회 자료(25.08) 정리 보고서**: [02_expatriate_briefing_summary.md](02_expatriate_briefing_summary.md)
 
-## 7. 모바일 열람 및 배포 방법
+## 7. Supabase 커플 실시간 공유 및 GitHub Pages 배포
 
-1. PC에서 로컬 실행 시 워크스페이스 루트에서 `python -m http.server 8000`을 실행한 뒤 브라우저에서 `http://localhost:8000`을 엽니다. (또는 `index.html`을 직접 열어도 fallback JS 덕분에 동작합니다.)
-2. 모바일에서 상시 열람하려면 이 폴더의 `index.html`, `styles.css`, `app.js`, `secondary_data/`를 GitHub 저장소에 올린 뒤 Settings → Pages에서 배포하면 무료 HTTPS 주소로 PC와 모바일 어디서나 바로 열 수 있습니다.
+* **공개 웹사이트 주소 (HTTPS)**: `https://jaking-ku.github.io/japan-mito/`
+* **GitHub 저장소**: `https://github.com/jaking-ku/japan-mito` (`.gitignore`로 사내 PDF, 설명회 요약 보고서, 원시 데이터 폴더 제외 완료)
+* **Supabase 실시간 공유 백엔드**:
+  * 프로젝트: `japan-mito-map` (`ap-northeast-2` 서울 리전, 무료 플랜)
+  * 테이블: `public.shared_boards` (`room_hash`, `payload`, `updated_by`, `updated_at`)
+  * 보안 정책(RLS): `x-room-key` 요청 헤더(6자 이상)의 `SHA-256` 해시와 `room_hash`가 일치할 때만 `SELECT`/`INSERT`/`UPDATE` 허용 (`service_role`/`sb_secret` 미사용, `sb_publishable_` 키만 프론트엔드 사용)
+  * 검증 결과: 헤더 없는 조회 빈 배열 차단, 타 방 키 격리, 위조 INSERT `401` 차단, `security`/`performance` advisor 경고 0건
+* **사용 방법**: 상단 **`커플 공유`** 버튼에서 6자 이상 비밀 코드를 입력하거나 랜덤 코드를 생성해 **`연결 및 동기화`**를 누른 뒤, **`초대 링크 복사`**로 상대방에게 카카오톡 전송하면 찜, 메모, 추가 매물, 체크리스트가 10초 주기 및 수정 시 자동으로 동기화됩니다.
