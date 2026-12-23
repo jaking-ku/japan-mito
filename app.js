@@ -135,9 +135,6 @@
   };
 
   let map = null;
-  let stationMarker = null;
-  let priceMarkers = [];
-  let routeBadgeMarker = null;
   let infraPopup = null;
   let routeRequestSeq = 0;
   const routeCache = new Map();
@@ -1138,25 +1135,30 @@
       ],
     });
 
-    if (routeBadgeMarker) {
-      routeBadgeMarker.remove();
-      routeBadgeMarker = null;
-    }
-    const coords = route.geometry.coordinates || [];
-    if (coords.length >= 2) {
-      const mid =
-        coords.length === 2
-          ? [(coords[0][0] + coords[1][0]) / 2, (coords[0][1] + coords[1][1]) / 2]
-          : coords[Math.floor(coords.length / 2)];
-      const el = document.createElement("div");
-      el.className = "route-badge-marker";
-      const distText = formatRouteDistance(route.distance_m);
-      el.textContent = route.isFallback
-        ? `🚶 약 ${route.duration_min}분 (추정)`
-        : `🚶 약 ${route.duration_min}분 · ${distText}`;
-      routeBadgeMarker = new maplibregl.Marker({ element: el, anchor: "center" })
-        .setLngLat(mid)
-        .addTo(map);
+    if (map.getSource("walk-route-badge")) {
+      const coords = route.geometry.coordinates || [];
+      if (coords.length >= 2) {
+        const mid =
+          coords.length === 2
+            ? [(coords[0][0] + coords[1][0]) / 2, (coords[0][1] + coords[1][1]) / 2]
+            : coords[Math.floor(coords.length / 2)];
+        const distText = formatRouteDistance(route.distance_m);
+        const label = route.isFallback
+          ? `도보 약 ${route.duration_min}분 (추정)`
+          : `도보 약 ${route.duration_min}분 · ${distText}`;
+        map.getSource("walk-route-badge").setData({
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: { label },
+              geometry: { type: "Point", coordinates: mid },
+            },
+          ],
+        });
+      } else {
+        map.getSource("walk-route-badge").setData({ type: "FeatureCollection", features: [] });
+      }
     }
   }
 
@@ -1168,9 +1170,11 @@
         features: [],
       });
     }
-    if (routeBadgeMarker) {
-      routeBadgeMarker.remove();
-      routeBadgeMarker = null;
+    if (map && map.getSource("walk-route-badge")) {
+      map.getSource("walk-route-badge").setData({
+        type: "FeatureCollection",
+        features: [],
+      });
     }
   }
 
@@ -1536,31 +1540,100 @@
     renderPriceMarkers();
   }
 
-  function renderPriceMarkers() {
-    priceMarkers.forEach((m) => m.remove());
-    priceMarkers = [];
-    if (!map || !state.showBadges) return;
+  // WebGL 캔버스와 0프레임 오차로 일체화되는 9-slice 둥근 알약 배지 이미지 생성
+  function createPillBadgeImage(fill, stroke, strokeWidth = 3) {
+    const w = 64;
+    const h = 40;
+    const r = 16;
+    const pad = strokeWidth;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const x0 = pad, y0 = pad, x1 = w - pad, y1 = h - pad;
+    ctx.beginPath();
+    ctx.moveTo(x0 + r, y0);
+    ctx.lineTo(x1 - r, y0);
+    ctx.quadraticCurveTo(x1, y0, x1, y0 + r);
+    ctx.lineTo(x1, y1 - r);
+    ctx.quadraticCurveTo(x1, y1, x1 - r, y1);
+    ctx.lineTo(x0 + r, y1);
+    ctx.quadraticCurveTo(x0, y1, x0, y1 - r);
+    ctx.lineTo(x0, y0 + r);
+    ctx.quadraticCurveTo(x0, y0, x0 + r, y0);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = strokeWidth;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+    return ctx.getImageData(0, 0, w, h);
+  }
 
+  function registerMapBadgeImages(mapInstance) {
+    const specs = [
+      ["pill-default", "#ffffff", "#94a3b8", 3],
+      ["pill-fav", "#ef4444", "#ffffff", 4],
+      ["pill-selected", "#f97316", "#ffffff", 4],
+      ["pill-fav-selected", "#be123c", "#ffffff", 4],
+      ["pill-station", "#1d4ed8", "#ffffff", 4],
+      ["pill-route", "#1e3a8a", "#ffffff", 4],
+    ];
+    for (const [name, fill, stroke, sw] of specs) {
+      if (mapInstance.hasImage(name)) continue;
+      mapInstance.addImage(name, createPillBadgeImage(fill, stroke, sw), {
+        pixelRatio: 2,
+        stretchX: [[18, 46]],
+        stretchY: [[14, 26]],
+        content: [14, 8, 50, 32],
+      });
+    }
+  }
+
+  function buildPricePointsGeoJSON() {
     const favSet = new Set(state.user.favorites);
+    const features = [];
     for (const b of state.filteredBuildings) {
       const isFav = favSet.has(b.building_id);
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "price-marker";
-      if (isFav) el.classList.add("is-fav");
-      if (state.selectedBuildingId === b.building_id) el.classList.add("is-selected");
-      el.textContent = `${isFav ? "★ " : ""}${formatMan(b.min_rent_man)}`;
-      el.title = `${b.building_name} (${formatRentRange(b)})`;
-      el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        selectBuilding(b.building_id, true);
+      const isSelected = state.selectedBuildingId === b.building_id;
+      let status = "default";
+      let icon = "pill-default";
+      let sortKey = 2;
+      if (isFav && isSelected) {
+        status = "fav_selected";
+        icon = "pill-fav-selected";
+        sortKey = 0;
+      } else if (isSelected) {
+        status = "selected";
+        icon = "pill-selected";
+        sortKey = 0;
+      } else if (isFav) {
+        status = "fav";
+        icon = "pill-fav";
+        sortKey = 1;
+      }
+      features.push({
+        type: "Feature",
+        properties: {
+          building_id: b.building_id,
+          building_name: b.building_name,
+          status,
+          icon,
+          label: `${isFav ? "★ " : ""}${formatMan(b.min_rent_man)}`,
+          sortKey,
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [b.lng, b.lat],
+        },
       });
-
-      const marker = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -10] })
-        .setLngLat([b.lng, b.lat])
-        .addTo(map);
-      priceMarkers.push(marker);
     }
+    return { type: "FeatureCollection", features };
+  }
+
+  function renderPriceMarkers() {
+    if (!map || !map.getSource("property-price-points")) return;
+    map.getSource("property-price-points").setData(buildPricePointsGeoJSON());
   }
 
   function snapPropertiesToRealFootprints() {
@@ -1869,17 +1942,144 @@
         },
       });
 
-      // 미토역 마커 라벨
-      const stEl = document.createElement("button");
-      stEl.type = "button";
-      stEl.className = "station-marker";
-      stEl.textContent = "🚉 JR 미토역 水戸駅";
-      stEl.addEventListener("click", () => {
+      // 4-2. WebGL 네이티브 알약 배지 이미지 등록 및 0프레임 일체형 symbol 레이어
+      registerMapBadgeImages(map);
+
+      // 도보 경로 소요 시간 말풍선 (WebGL 네이티브)
+      map.addSource("walk-route-badge", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "walk-route-badge-label",
+        type: "symbol",
+        source: "walk-route-badge",
+        layout: {
+          "icon-image": "pill-route",
+          "icon-text-fit": "both",
+          "icon-text-fit-padding": [4, 8, 4, 8],
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 11,
+          "icon-allow-overlap": true,
+          "text-allow-overlap": true,
+          "symbol-z-order": "source",
+        },
+        paint: {
+          "text-color": "#ffffff",
+        },
+      });
+
+      // 미토역 라벨 (WebGL 네이티브)
+      map.addSource("mito-station-point", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: { label: "JR 미토역 水戸駅" },
+              geometry: { type: "Point", coordinates: [state.station.lng, state.station.lat] },
+            },
+          ],
+        },
+      });
+      map.addLayer({
+        id: "mito-station-label",
+        type: "symbol",
+        source: "mito-station-point",
+        layout: {
+          "icon-image": "pill-station",
+          "icon-text-fit": "both",
+          "icon-text-fit-padding": [5, 9, 5, 9],
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 11.5,
+          "icon-allow-overlap": true,
+          "text-allow-overlap": true,
+          "text-offset": [0, -0.4],
+          "icon-offset": [0, -0.4],
+        },
+        paint: {
+          "text-color": "#ffffff",
+        },
+      });
+      map.on("click", "mito-station-label", (e) => {
+        if (state.pickMode) return;
+        e.originalEvent?.stopPropagation?.();
         map.flyTo({ center: [state.station.lng, state.station.lat], zoom: 16, pitch: 55, bearing: -18 });
       });
-      stationMarker = new maplibregl.Marker({ element: stEl, anchor: "bottom", offset: [0, -14] })
-        .setLngLat([state.station.lng, state.station.lat])
-        .addTo(map);
+      map.on("mouseenter", "mito-station-label", () => {
+        if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "mito-station-label", () => {
+        if (!state.pickMode) map.getCanvas().style.cursor = "";
+      });
+
+      // 가격표 푯말 (WebGL 네이티브 - 지도 캔버스와 한 몸처럼 이동, 일반 매물 자동 겹침 방지)
+      map.addSource("property-price-points", {
+        type: "geojson",
+        data: buildPricePointsGeoJSON(),
+      });
+      map.addLayer({
+        id: "property-price-labels",
+        type: "symbol",
+        source: "property-price-points",
+        filter: ["==", ["get", "status"], "default"],
+        layout: {
+          visibility: state.showBadges ? "visible" : "none",
+          "icon-image": "pill-default",
+          "icon-text-fit": "both",
+          "icon-text-fit-padding": [3, 6, 3, 6],
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 10.5,
+          "icon-allow-overlap": false,
+          "text-allow-overlap": false,
+          "icon-padding": 3,
+          "text-padding": 3,
+          "symbol-sort-key": ["get", "sortKey"],
+        },
+        paint: {
+          "text-color": "#1e293b",
+        },
+      });
+      map.addLayer({
+        id: "property-price-labels-priority",
+        type: "symbol",
+        source: "property-price-points",
+        filter: ["!=", ["get", "status"], "default"],
+        layout: {
+          visibility: state.showBadges ? "visible" : "none",
+          "icon-image": ["get", "icon"],
+          "icon-text-fit": "both",
+          "icon-text-fit-padding": [4, 7, 4, 7],
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 11.5,
+          "icon-allow-overlap": true,
+          "text-allow-overlap": true,
+          "symbol-sort-key": ["get", "sortKey"],
+        },
+        paint: {
+          "text-color": "#ffffff",
+        },
+      });
+      ["property-price-labels", "property-price-labels-priority"].forEach((layerId) => {
+        map.on("click", layerId, (e) => {
+          if (state.pickMode) return;
+          const feat = e.features && e.features[0];
+          if (!feat || !feat.properties || !feat.properties.building_id) return;
+          e.originalEvent?.stopPropagation?.();
+          selectBuilding(feat.properties.building_id, true);
+        });
+        map.on("mouseenter", layerId, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", layerId, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "";
+        });
+      });
 
       // 인프라 POI 클릭 팝업
       ["mito-infra-circle", "mito-infra-label"].forEach((layerId) => {
@@ -2000,7 +2200,11 @@
       btn.classList.toggle("is-on", visible);
       btn.setAttribute("aria-pressed", String(visible));
     }
-    renderPriceMarkers();
+    if (map) {
+      const v = visible ? "visible" : "none";
+      if (map.getLayer("property-price-labels")) map.setLayoutProperty("property-price-labels", "visibility", v);
+      if (map.getLayer("property-price-labels-priority")) map.setLayoutProperty("property-price-labels-priority", "visibility", v);
+    }
   }
 
   // Relocation Prep Checklist
