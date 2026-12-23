@@ -65,12 +65,26 @@
     { id: "t408", phase: "p4", category: "미토 현지정착", owner: "배우자", title: "주변 슈퍼마켓, 드럭스토어, 병원, 미토역 버스 노선 파악", tip: "미토역 북쪽 EXCEL/남쪽 코노미야·이온 등 생활 상권을 둘러보세요." },
   ];
 
+  const INFRA_META = {
+    mart: { label: "마트·쇼핑", emoji: "🛒", color: "#0f766e" },
+    medical: { label: "병원·약국", emoji: "🏥", color: "#7c3aed" },
+    park: { label: "공원", emoji: "🌳", color: "#15803d" },
+    public: { label: "관공서·우체국", emoji: "🏛", color: "#78350f" },
+  };
+
   // State
   const state = {
     station: DEFAULT_STATION,
     metadata: null,
     baseBuildings: [],
     filteredBuildings: [],
+    infraPois: [],
+    infraVisible: {
+      mart: true,
+      medical: false,
+      park: false,
+      public: false,
+    },
     selectedBuildingId: null,
     selectedRoomId: null,
     pickMode: false,
@@ -115,6 +129,7 @@
   let stationMarker = null;
   let priceMarkers = [];
   let routeBadgeMarker = null;
+  let infraPopup = null;
   let routeRequestSeq = 0;
   const routeCache = new Map();
   let snappedGeomCache = new Map();
@@ -1158,6 +1173,89 @@
     });
   }
 
+  function findNearestInfra(lat, lng, category) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of state.infraPois) {
+      if (p.category !== category) continue;
+      const d = haversineMeters(lat, lng, p.lat, p.lng);
+      if (d < bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    }
+    return best ? { ...best, dist_m: Math.round(bestDist) } : null;
+  }
+
+  function buildDetailInfraHtml(b) {
+    if (!state.infraPois.length) return "";
+    const mart = findNearestInfra(b.lat, b.lng, "mart");
+    const med = findNearestInfra(b.lat, b.lng, "medical");
+    if (!mart && !med) return "";
+    const parts = [];
+    if (mart) {
+      parts.push(`<span class="detail-infra-item">🛒 마트: <strong>${escapeHtml(mart.name)}</strong> (${escapeHtml(formatRouteDistance(mart.dist_m))})</span>`);
+    }
+    if (med) {
+      parts.push(`<span class="detail-infra-item">🏥 병원·약국: <strong>${escapeHtml(med.name)}</strong> (${escapeHtml(formatRouteDistance(med.dist_m))})</span>`);
+    }
+    return `<div class="detail-infra-strip">${parts.join("")}</div>`;
+  }
+
+  function buildInfraGeoJSON() {
+    const features = [];
+    for (const p of state.infraPois) {
+      if (!state.infraVisible[p.category]) continue;
+      const meta = INFRA_META[p.category] || { label: p.category_label || "인프라", emoji: "📍", color: "#0f766e" };
+      features.push({
+        type: "Feature",
+        properties: {
+          id: p.id,
+          name: p.name,
+          label: `${meta.emoji} ${p.name}`,
+          category: p.category,
+          category_label: p.category_label || meta.label,
+          sub_type: p.sub_type || "",
+          color: meta.color,
+          distance_to_mito_m: p.distance_to_mito_m || 0,
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [p.lng, p.lat],
+        },
+      });
+    }
+    return { type: "FeatureCollection", features };
+  }
+
+  function updateInfraLayer() {
+    if (!map || !map.getSource("mito-infra")) return;
+    map.getSource("mito-infra").setData(buildInfraGeoJSON());
+  }
+
+  function openInfraPopup(lngLat, props) {
+    if (!map || typeof maplibregl === "undefined") return;
+    if (infraPopup) {
+      infraPopup.remove();
+      infraPopup = null;
+    }
+    const meta = INFRA_META[props.category] || { label: "인프라", emoji: "📍", color: "#0f766e" };
+    const distM = Number(props.distance_to_mito_m) || 0;
+    const gUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${props.name} ${lngLat[1]},${lngLat[0]}`)}`;
+    const html = `
+      <div class="infra-popup">
+        <span class="infra-popup-badge" style="background:${escapeHtml(meta.color)};">${escapeHtml(meta.emoji)} ${escapeHtml(props.category_label || meta.label)}</span>
+        <h4 class="infra-popup-name">${escapeHtml(props.name)}</h4>
+        <span class="infra-popup-meta">미토역 직선 ${escapeHtml(formatRouteDistance(distM))}</span>
+        <a href="${escapeHtml(gUrl)}" target="_blank" rel="noopener" class="infra-popup-link">구글 지도 보기 ↗</a>
+      </div>
+    `;
+    infraPopup = new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: "240px" })
+      .setLngLat(lngLat)
+      .setHTML(html)
+      .addTo(map);
+  }
+
   function renderDetailPanel(buildingId, roomId) {
     const panel = document.getElementById("detail-panel");
     const content = document.getElementById("detail-content");
@@ -1217,6 +1315,8 @@
         <div class="walk-route-card" id="detail-walk-route">
           ${buildWalkRouteCardHtml(b)}
         </div>
+
+        ${buildDetailInfraHtml(b)}
 
         <div class="spec-grid">
           <div class="spec-item">
@@ -1653,6 +1753,67 @@
         },
       });
 
+      // 3-3. 미토역 주변 생활 인프라 POI 레이어 (비충돌 4색: 틸·퍼플·그린·브라운)
+      map.addSource("mito-infra", {
+        type: "geojson",
+        data: buildInfraGeoJSON(),
+      });
+      map.addLayer({
+        id: "mito-infra-circle",
+        type: "circle",
+        source: "mito-infra",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 5.5, 16, 8.5],
+          "circle-color": [
+            "match",
+            ["get", "category"],
+            "mart",
+            "#0f766e",
+            "medical",
+            "#7c3aed",
+            "park",
+            "#15803d",
+            "public",
+            "#78350f",
+            "#0f766e",
+          ],
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.94,
+        },
+      });
+      map.addLayer({
+        id: "mito-infra-label",
+        type: "symbol",
+        source: "mito-infra",
+        minzoom: 14.0,
+        layout: {
+          "text-field": ["get", "label"],
+          "text-size": 10.5,
+          "text-offset": [0, 1.15],
+          "text-anchor": "top",
+          "text-allow-overlap": false,
+          "text-max-width": 9,
+        },
+        paint: {
+          "text-color": [
+            "match",
+            ["get", "category"],
+            "mart",
+            "#0f766e",
+            "medical",
+            "#6d28d9",
+            "park",
+            "#15803d",
+            "public",
+            "#78350f",
+            "#0f766e",
+          ],
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 1.6,
+        },
+      });
+
       // 4. 부동산 매물 3D 강조 (찜하거나 선택 중인 단일 매물 1채만 표시)
       map.addSource("property-buildings", {
         type: "geojson",
@@ -1694,6 +1855,24 @@
       stationMarker = new maplibregl.Marker({ element: stEl, anchor: "bottom", offset: [0, -14] })
         .setLngLat([state.station.lng, state.station.lat])
         .addTo(map);
+
+      // 인프라 POI 클릭 팝업
+      ["mito-infra-circle", "mito-infra-label"].forEach((layerId) => {
+        map.on("click", layerId, (e) => {
+          if (state.pickMode) return;
+          const feat = e.features && e.features[0];
+          if (!feat || !feat.properties) return;
+          e.originalEvent?.stopPropagation?.();
+          const coords = feat.geometry && feat.geometry.coordinates ? feat.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
+          openInfraPopup(coords, feat.properties);
+        });
+        map.on("mouseenter", layerId, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", layerId, () => {
+          if (!state.pickMode) map.getCanvas().style.cursor = "";
+        });
+      });
 
       // 건물 클릭 인터랙션
       map.on("click", "property-buildings-3d", (e) => {
@@ -2015,8 +2194,40 @@
 
   }
 
+  async function loadInfraData() {
+    let data = null;
+    try {
+      const resp = await fetch("./secondary_data/mito_infra.json", { cache: "no-store" });
+      if (resp.ok) {
+        data = await resp.json();
+      }
+    } catch {
+      // file:// CORS fallback
+    }
+    if (!data && window.MITO_INFRA) {
+      data = window.MITO_INFRA;
+    }
+    state.infraPois = data && Array.isArray(data.pois) ? data.pois : [];
+  }
+
   // Bind UI Events
   function bindEvents() {
+    // Infrastructure layer toggles
+    document.querySelectorAll("#infra-bar .infra-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const cat = chip.dataset.infra;
+        if (!cat || !(cat in state.infraVisible)) return;
+        const next = !state.infraVisible[cat];
+        state.infraVisible[cat] = next;
+        chip.classList.toggle("is-active", next);
+        chip.setAttribute("aria-pressed", String(next));
+        if (!next && infraPopup) {
+          infraPopup.remove();
+          infraPopup = null;
+        }
+        updateInfraLayer();
+      });
+    });
     // Header nav
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2425,7 +2636,7 @@
     loadSyncMeta();
     bindEvents();
     setMobileTab("map");
-    await loadPropertyData();
+    await Promise.all([loadPropertyData(), loadInfraData()]);
     setFiltersCollapsed(window.innerWidth < 960);
     applyFilters();
     renderPrepChecklist();

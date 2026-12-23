@@ -217,6 +217,14 @@
           <span class="legend-item"><i class="dot dot-other"></i>일반·주변</span>
         </div>
 
+        <!-- 주변 생활 인프라 토글 바 (기존 지도 색상과 겹치지 않는 4색) -->
+        <div class="infra-bar" id="infra-bar" role="group" aria-label="주변 생활 인프라 표시">
+          <button type="button" class="infra-chip is-active" data-infra="mart" aria-pressed="true"><i class="infra-dot infra-dot-mart"></i>🛒 마트</button>
+          <button type="button" class="infra-chip" data-infra="medical" aria-pressed="false"><i class="infra-dot infra-dot-medical"></i>🏥 병원·약국</button>
+          <button type="button" class="infra-chip" data-infra="park" aria-pressed="false"><i class="infra-dot infra-dot-park"></i>🌳 공원</button>
+          <button type="button" class="infra-chip" data-infra="public" aria-pressed="false"><i class="infra-dot infra-dot-public"></i>🏛 관공서</button>
+        </div>
+
         <!-- 좌표 선택 모드 배너 -->
         <div class="pick-banner" id="pick-banner" hidden>
           <span>지도를 클릭해 매물 위치를 지정하세요.</span>
@@ -537,6 +545,7 @@
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="./secondary_data/mito_properties_data.js"></script>
+  <script src="./secondary_data/mito_infra_data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

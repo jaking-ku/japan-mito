@@ -35,6 +35,52 @@ SEARCH_URL = (
     "&mb=0&mt=9999999&shkr1=03&shkr2=03&shkr3=03&shkr4=03&fw2="
     "&ek=050037080&rn=0500&ts=1&ts=3"
 )
+SEARCH_URL_UNDER10 = (
+    "https://suumo.jp/jj/chintai/ichiran/FR301FC001/"
+    "?ar=030&bs=040&ra=008&cb=0.0&ct=10.0&et=15&cn=9999999"
+    "&mb=0&mt=9999999&shkr1=03&shkr2=03&shkr3=03&shkr4=03&fw2="
+    "&ek=050037080&rn=0500&ts=1&ts=3"
+)
+COUPLE_LAYOUT_KEYS = ("1LDK", "2DK", "2LDK", "3DK", "3LDK", "4DK", "4LDK", "SLDK", "SDK")
+
+
+def is_couple_layout(layout: str) -> bool:
+    t = (layout or "").upper().replace(" ", "")
+    return any(k in t for k in COUPLE_LAYOUT_KEYS)
+
+
+def load_suumo_coord_cache(path: Path) -> dict[tuple[str, str], tuple[float, float, str]]:
+    cache: dict[tuple[str, str], tuple[float, float, str]] = {}
+    if not path.exists():
+        return cache
+    try:
+        items = json.loads(path.read_text(encoding="utf-8")).get("items", [])
+        for it in items:
+            lat, lng = it.get("lat"), it.get("lng")
+            if lat is None or lng is None:
+                continue
+            key = (norm_space(it.get("building_name")), norm_space(it.get("address")))
+            if key not in cache:
+                cache[key] = (float(lat), float(lng), it.get("coord_source") or "suumo_kankyo")
+    except Exception:
+        pass
+    return cache
+
+
+def load_existing_building_ids(path: Path) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    if not path.exists():
+        return mapping
+    try:
+        buildings = json.loads(path.read_text(encoding="utf-8")).get("buildings", [])
+        for b in buildings:
+            ck = b.get("coord_key")
+            bid = b.get("building_id")
+            if ck and bid:
+                mapping[ck] = bid
+    except Exception:
+        pass
+    return mapping
 
 MITO_STATION = {
     "name_ko": "JR 미토역",
@@ -168,172 +214,210 @@ def geocode_gsi(session: requests.Session, address: str) -> tuple[float | None, 
     return None, None
 
 
-def fetch_suumo(session: requests.Session, fetched_at: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def fetch_suumo(
+    session: requests.Session,
+    fetched_at: str,
+    coord_cache: dict[tuple[str, str], tuple[float, float, str]] | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     raw_items: list[dict[str, Any]] = []
     skipped_categories: Counter[str] = Counter()
     coord_sources: Counter[str] = Counter()
     building_coord_errors: list[dict[str, str]] = []
     seen_room_ids: set[str] = set()
+    cache = dict(coord_cache or {})
+    cached_buildings_reused = 0
     pages_fetched = 0
-    total_reported: int | None = None
+    search_stats: list[dict[str, Any]] = []
 
-    for page in range(1, 15):
-        url = SEARCH_URL + (f"&page={page}" if page > 1 else "")
-        if page > 1:
-            time.sleep(REQUEST_DELAY_SEC)
-        r = session.get(url, timeout=20)
-        if r.status_code in (403, 429):
-            raise RuntimeError(f"SUUMO 목록 차단 응답: HTTP {r.status_code}")
-        r.raise_for_status()
-        pages_fetched += 1
+    search_configs = [
+        ("10~23만엔", SEARCH_URL, 10.0, 23.0, False),
+        ("10만엔 미만 도보15분 부부용", SEARCH_URL_UNDER10, 0.1, 9.999, True),
+    ]
 
-        doc = lhtml.fromstring(r.text)
-        if page == 1:
-            hit_txt = norm_space(" ".join(doc.xpath('//div[contains(@class,"paginate_set-hit")]//text()')))
-            m_hit = re.search(r"(\d[\d,]*)\s*件", hit_txt)
-            if m_hit:
-                total_reported = int(m_hit.group(1).replace(",", ""))
+    for label, base_url, min_rent, max_rent, couple_only in search_configs:
+        cfg_pages = 0
+        cfg_reported: int | None = None
+        cfg_added = 0
+        cfg_skipped_layout = 0
+        for page in range(1, 15):
+            url = base_url + (f"&page={page}" if page > 1 else "")
+            if page > 1 or cfg_pages > 0 or pages_fetched > 0:
+                time.sleep(REQUEST_DELAY_SEC)
+            r = session.get(url, timeout=20)
+            if r.status_code in (403, 429):
+                raise RuntimeError(f"SUUMO 목록 차단 응답: HTTP {r.status_code} ({label})")
+            r.raise_for_status()
+            pages_fetched += 1
+            cfg_pages += 1
 
-        cards = doc.xpath('//div[@class="cassetteitem"]')
-        if not cards:
-            break
+            doc = lhtml.fromstring(r.text)
+            if page == 1:
+                hit_txt = norm_space(" ".join(doc.xpath('//div[contains(@class,"paginate_set-hit")]//text()')))
+                m_hit = re.search(r"(\d[\d,]*)\s*件", hit_txt)
+                if m_hit:
+                    cfg_reported = int(m_hit.group(1).replace(",", ""))
 
-        for card in cards:
-            cat_ja = norm_space("".join(card.xpath('.//span[contains(@class,"ui-pct")]/text()')))
-            if cat_ja not in ALLOWED_CATEGORIES:
-                skipped_categories[cat_ja or "기타"] += 1
-                continue
-            b_type = ALLOWED_CATEGORIES[cat_ja]
+            cards = doc.xpath('//div[@class="cassetteitem"]')
+            if not cards:
+                break
 
-            b_name = norm_space("".join(card.xpath('.//div[@class="cassetteitem_content-title"]/text()')))
-            address = norm_space("".join(card.xpath('.//li[@class="cassetteitem_detail-col1"]/text()')))
-            access_list = [norm_space("".join(d.itertext())) for d in card.xpath('.//li[@class="cassetteitem_detail-col2"]/div') if norm_space("".join(d.itertext()))]
-            access_str = " / ".join(access_list)
-            walk_minutes = parse_walk_minutes_mito(access_list)
-
-            col3_divs = [norm_space("".join(d.itertext())) for d in card.xpath('.//li[@class="cassetteitem_detail-col3"]/div')]
-            built_date = col3_divs[0] if len(col3_divs) > 0 else ""
-            structure = col3_divs[1] if len(col3_divs) > 1 else ""
-            est_floors = parse_floors(structure, b_type)
-            est_height = round(max(7.0, min(est_floors * 3.3, 65.0)), 1)
-
-            # 건물 대표 이미지 (lazy data-src 우선)
-            img_url = ""
-            for img in card.xpath('.//div[contains(@class,"cassetteitem_object-item")]//img'):
-                src = (img.get("rel") or img.get("data-src") or img.get("src") or "").strip()
-                if src and not src.startswith("data:") and "spacer" not in src:
-                    img_url = urljoin(BASE_URL, src)
-                    break
-
-            tbodies = card.xpath('.//table[contains(@class,"cassetteitem_other")]//tbody')
-            first_detail_url = ""
-            parsed_rooms: list[dict[str, Any]] = []
-            for tb in tbodies:
-                link_nodes = tb.xpath('.//a[contains(@class,"js-cassette_link_href")]/@href')
-                if not link_nodes:
+            for card in cards:
+                cat_ja = norm_space("".join(card.xpath('.//span[contains(@class,"ui-pct")]/text()')))
+                if cat_ja not in ALLOWED_CATEGORIES:
+                    skipped_categories[cat_ja or "기타"] += 1
                     continue
-                detail_url = urljoin(BASE_URL, link_nodes[0].split("?")[0])
-                m_jnc = re.search(r"jnc_(\d+)", detail_url)
-                rid = f"suumo_{m_jnc.group(1)}" if m_jnc else f"suumo_{hash(detail_url)}"
-                if rid in seen_room_ids:
+                b_type = ALLOWED_CATEGORIES[cat_ja]
+
+                b_name = norm_space("".join(card.xpath('.//div[@class="cassetteitem_content-title"]/text()')))
+                address = norm_space("".join(card.xpath('.//li[@class="cassetteitem_detail-col1"]/text()')))
+                access_list = [norm_space("".join(d.itertext())) for d in card.xpath('.//li[@class="cassetteitem_detail-col2"]/div') if norm_space("".join(d.itertext()))]
+                access_str = " / ".join(access_list)
+                walk_minutes = parse_walk_minutes_mito(access_list)
+
+                col3_divs = [norm_space("".join(d.itertext())) for d in card.xpath('.//li[@class="cassetteitem_detail-col3"]/div')]
+                built_date = col3_divs[0] if len(col3_divs) > 0 else ""
+                structure = col3_divs[1] if len(col3_divs) > 1 else ""
+                est_floors = parse_floors(structure, b_type)
+                est_height = round(max(7.0, min(est_floors * 3.3, 65.0)), 1)
+
+                # 건물 대표 이미지 (lazy data-src 우선)
+                img_url = ""
+                for img in card.xpath('.//div[contains(@class,"cassetteitem_object-item")]//img'):
+                    src = (img.get("rel") or img.get("data-src") or img.get("src") or "").strip()
+                    if src and not src.startswith("data:") and "spacer" not in src:
+                        img_url = urljoin(BASE_URL, src)
+                        break
+
+                tbodies = card.xpath('.//table[contains(@class,"cassetteitem_other")]//tbody')
+                first_detail_url = ""
+                parsed_rooms: list[dict[str, Any]] = []
+                for tb in tbodies:
+                    link_nodes = tb.xpath('.//a[contains(@class,"js-cassette_link_href")]/@href')
+                    if not link_nodes:
+                        continue
+                    detail_url = urljoin(BASE_URL, link_nodes[0].split("?")[0])
+                    m_jnc = re.search(r"jnc_(\d+)", detail_url)
+                    rid = f"suumo_{m_jnc.group(1)}" if m_jnc else f"suumo_{hash(detail_url)}"
+                    if rid in seen_room_ids:
+                        continue
+                    seen_room_ids.add(rid)
+                    if not first_detail_url:
+                        first_detail_url = detail_url
+
+                    tds = tb.xpath("./tr/td")
+                    floor_str = norm_space("".join(tds[2].itertext())) if len(tds) > 2 else ""
+                    rent_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--rent")]//text()')))
+                    admin_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--administration")]//text()')))
+                    deposit_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--deposit")]//text()'))) or "−"
+                    gratuity_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--gratuity")]//text()'))) or "−"
+                    layout_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_madori")]//text()')))
+                    area_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_menseki")]//text()')))
+
+                    rent_man = parse_rent_man(rent_str)
+                    if rent_man is None or not (min_rent <= rent_man <= max_rent):
+                        continue
+                    if couple_only and not is_couple_layout(layout_str):
+                        cfg_skipped_layout += 1
+                        continue
+                    rent_yen = int(round(rent_man * 10000))
+                    mgmt_yen = parse_yen(admin_str)
+                    area_sqm = parse_area_sqm(area_str)
+
+                    parsed_rooms.append({
+                        "id": rid,
+                        "source": "suumo",
+                        "source_label": "SUUMO",
+                        "building_type": b_type,
+                        "url": detail_url,
+                        "title": f"{b_name} ({b_type})",
+                        "building_name": b_name,
+                        "room_number": floor_str,
+                        "address": address,
+                        "access": access_str,
+                        "walk_minutes": walk_minutes,
+                        "rent_man": rent_man,
+                        "rent_yen": rent_yen,
+                        "management_fee_yen": mgmt_yen,
+                        "total_monthly_yen": rent_yen + mgmt_yen,
+                        "deposit": deposit_str,
+                        "key_money": gratuity_str,
+                        "parking": "−",
+                        "layout": layout_str,
+                        "area_sqm": area_sqm,
+                        "structure": structure or b_type,
+                        "estimated_floors": est_floors,
+                        "estimated_height_m": est_height,
+                        "built_date": built_date,
+                        "direction": "",
+                        "move_in": "",
+                        "property_no": m_jnc.group(1) if m_jnc else "",
+                        "updated_date": fetched_at[:10],
+                        "amenities": [],
+                        "amenity_tags": [b_type, "SUUMO"],
+                        "image_url": img_url,
+                        "fetched_at": fetched_at,
+                    })
+
+                if not parsed_rooms or not first_detail_url:
                     continue
-                seen_room_ids.add(rid)
-                if not first_detail_url:
-                    first_detail_url = detail_url
 
-                tds = tb.xpath("./tr/td")
-                floor_str = norm_space("".join(tds[2].itertext())) if len(tds) > 2 else ""
-                rent_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--rent")]//text()')))
-                admin_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--administration")]//text()')))
-                deposit_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--deposit")]//text()'))) or "−"
-                gratuity_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_price--gratuity")]//text()'))) or "−"
-                layout_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_madori")]//text()')))
-                area_str = norm_space("".join(tb.xpath('.//span[contains(@class,"cassetteitem_menseki")]//text()')))
+                # 건물 단위 좌표 캐시 재사용 (/kankyo/ -> fallback GSI)
+                cache_key = (b_name, address)
+                if cache_key in cache:
+                    lat, lng, c_src = cache[cache_key]
+                    cached_buildings_reused += 1
+                else:
+                    lat, lng = None, None
+                    c_src = "none"
+                    try:
+                        lat, lng = extract_coords_from_kankyo(session, first_detail_url)
+                        if lat is not None and lng is not None:
+                            c_src = "suumo_kankyo"
+                    except RuntimeError:
+                        raise
+                    except Exception as exc:
+                        building_coord_errors.append({"building_name": b_name, "error": str(exc)})
 
-                rent_man = parse_rent_man(rent_str)
-                if rent_man is None or not (10.0 <= rent_man <= 23.0):
-                    continue
-                rent_yen = int(round(rent_man * 10000))
-                mgmt_yen = parse_yen(admin_str)
-                area_sqm = parse_area_sqm(area_str)
+                    if lat is None or lng is None:
+                        lat, lng = geocode_gsi(session, address)
+                        if lat is not None and lng is not None:
+                            c_src = "gsi_geocode"
+                    if lat is not None and lng is not None:
+                        cache[cache_key] = (lat, lng, c_src)
 
-                parsed_rooms.append({
-                    "id": rid,
-                    "source": "suumo",
-                    "source_label": "SUUMO",
-                    "building_type": b_type,
-                    "url": detail_url,
-                    "title": f"{b_name} ({b_type})",
-                    "building_name": b_name,
-                    "room_number": floor_str,
-                    "address": address,
-                    "access": access_str,
-                    "walk_minutes": walk_minutes,
-                    "rent_man": rent_man,
-                    "rent_yen": rent_yen,
-                    "management_fee_yen": mgmt_yen,
-                    "total_monthly_yen": rent_yen + mgmt_yen,
-                    "deposit": deposit_str,
-                    "key_money": gratuity_str,
-                    "parking": "−",
-                    "layout": layout_str,
-                    "area_sqm": area_sqm,
-                    "structure": structure or b_type,
-                    "estimated_floors": est_floors,
-                    "estimated_height_m": est_height,
-                    "built_date": built_date,
-                    "direction": "",
-                    "move_in": "",
-                    "property_no": m_jnc.group(1) if m_jnc else "",
-                    "updated_date": fetched_at[:10],
-                    "amenities": [],
-                    "amenity_tags": [b_type, "SUUMO"],
-                    "image_url": img_url,
-                    "fetched_at": fetched_at,
-                })
+                coord_sources[c_src] += 1
+                dist_m = (
+                    round(haversine_m(MITO_STATION["lat"], MITO_STATION["lng"], lat, lng), 1)
+                    if lat is not None and lng is not None
+                    else None
+                )
+                for room in parsed_rooms:
+                    room["lat"] = lat
+                    room["lng"] = lng
+                    room["coord_source"] = c_src
+                    room["distance_to_mito_m"] = dist_m
+                    raw_items.append(room)
+                    cfg_added += 1
 
-            if not parsed_rooms or not first_detail_url:
-                continue
+            print(f"  [SUUMO:{label}] page {page} 완료 | 조건누적={cfg_added}건 | 전체누적={len(raw_items)}건", flush=True)
+            if not doc.xpath(f'//a[contains(@href,"page={page+1}")]'):
+                break
 
-            # 건물 단위 좌표 1회 조회 (/kankyo/ -> fallback GSI)
-            lat, lng = None, None
-            c_src = "none"
-            try:
-                lat, lng = extract_coords_from_kankyo(session, first_detail_url)
-                if lat is not None and lng is not None:
-                    c_src = "suumo_kankyo"
-            except RuntimeError:
-                raise
-            except Exception as exc:
-                building_coord_errors.append({"building_name": b_name, "error": str(exc)})
-
-            if lat is None or lng is None:
-                lat, lng = geocode_gsi(session, address)
-                if lat is not None and lng is not None:
-                    c_src = "gsi_geocode"
-
-            coord_sources[c_src] += 1
-            dist_m = (
-                round(haversine_m(MITO_STATION["lat"], MITO_STATION["lng"], lat, lng), 1)
-                if lat is not None and lng is not None
-                else None
-            )
-            for room in parsed_rooms:
-                room["lat"] = lat
-                room["lng"] = lng
-                room["coord_source"] = c_src
-                room["distance_to_mito_m"] = dist_m
-                raw_items.append(room)
-
-        print(f"  [SUUMO] page {page} 완료 | 누적 수집={len(raw_items)}건", flush=True)
-        # 다음 페이지 링크 확인
-        if not doc.xpath(f'//a[contains(@href,"page={page+1}")]'):
-            break
+        search_stats.append({
+            "label": label,
+            "url": base_url,
+            "pages_fetched": cfg_pages,
+            "total_reported_on_site": cfg_reported,
+            "added_count": cfg_added,
+            "skipped_non_couple_layout": cfg_skipped_layout,
+        })
 
     stats = {
         "pages_fetched": pages_fetched,
-        "total_reported_on_site": total_reported,
+        "total_reported_on_site": sum(s["total_reported_on_site"] or 0 for s in search_stats),
+        "searches": search_stats,
         "raw_count": len(raw_items),
+        "cached_buildings_reused": cached_buildings_reused,
         "skipped_categories": dict(skipped_categories),
         "coord_sources_by_building": dict(coord_sources),
         "building_coord_errors": building_coord_errors,
@@ -360,16 +444,33 @@ def validate_items(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], l
     return valid, excluded
 
 
-def group_buildings(properties: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def group_buildings(
+    properties: list[dict[str, Any]],
+    existing_ids: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
     groups: dict[str, list[dict[str, Any]]] = {}
     for p in properties:
         coord_key = f"{round(p['lat'], 5)}_{round(p['lng'], 5)}"
         groups.setdefault(coord_key, []).append(p)
 
+    # 기존 찜·메모가 다른 건물로 밀리지 않도록 기존 coord_key -> building_id 보존
+    id_map = dict(existing_ids or {})
+    max_num = 0
+    for bid in id_map.values():
+        m = re.match(r"^b_(\d+)$", bid)
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+
     buildings: list[dict[str, Any]] = []
-    for idx, (coord_key, rooms) in enumerate(
-        sorted(groups.items(), key=lambda kv: (kv[1][0].get("distance_to_mito_m") or 99999)), start=1
+    for coord_key, rooms in sorted(
+        groups.items(), key=lambda kv: (kv[1][0].get("distance_to_mito_m") or 99999)
     ):
+        if coord_key in id_map:
+            bid = id_map[coord_key]
+        else:
+            max_num += 1
+            bid = f"b_{max_num:03d}"
+            id_map[coord_key] = bid
         rooms_sorted = sorted(rooms, key=lambda r: (r.get("total_monthly_yen") or 0, r.get("source") or "", r.get("room_number") or ""))
         lead = rooms_sorted[0]
         rents_man = [r["rent_man"] for r in rooms_sorted if r.get("rent_man") is not None]
@@ -385,9 +486,9 @@ def group_buildings(properties: list[dict[str, Any]]) -> list[dict[str, Any]]:
         image_url = next((r["image_url"] for r in rooms_sorted if r.get("image_url")), "")
 
         buildings.append({
-            "building_id": f"b_{idx:03d}",
+            "building_id": bid,
             "coord_key": coord_key,
-            "building_name": lead.get("building_name") or f"매물 {idx}",
+            "building_name": lead.get("building_name") or f"매물 {bid}",
             "building_type": b_types[0] if b_types else "아파토",
             "building_types": b_types,
             "sources": sources,
@@ -413,6 +514,7 @@ def group_buildings(properties: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "room_count": len(rooms_sorted),
             "rooms": rooms_sorted,
         })
+    buildings.sort(key=lambda b: b.get("distance_to_mito_m") or 99999)
     return buildings
 
 
@@ -442,18 +544,28 @@ def main() -> int:
         "Accept-Language": "ja,ko;q=0.9,en;q=0.8",
     })
 
-    print("[1/3] SUUMO 미토역 맨션·단독주택(10~23만엔) 수집 시작...", flush=True)
-    suumo_raw, suumo_stats = fetch_suumo(session, fetched_at)
+    raw_suumo_path = Path("primary_data/suumo_mito_raw.json")
+    json_path = Path("secondary_data/mito_properties.json")
+    coord_cache = load_suumo_coord_cache(raw_suumo_path)
+    existing_building_ids = load_existing_building_ids(json_path)
+    print(f"[1/3] SUUMO 미토역 맨션·단독주택(10~23만엔 + 10만엔 미만 도보15분 부부용) 수집 시작 (좌표 캐시 {len(coord_cache)}동, 기존 건물ID {len(existing_building_ids)}개)...", flush=True)
+    suumo_raw, suumo_stats = fetch_suumo(session, fetched_at, coord_cache=coord_cache)
 
     # 원시 SUUMO 저장 (불변)
     Path("primary_data").mkdir(parents=True, exist_ok=True)
-    Path("primary_data/suumo_mito_raw.json").write_text(
+    raw_suumo_path.write_text(
         json.dumps(
             {
                 "source": BASE_URL,
-                "search_url": SEARCH_URL,
+                "search_urls": [SEARCH_URL, SEARCH_URL_UNDER10],
                 "station": MITO_STATION,
-                "conditions": {"types": ["맨션", "단독주택"], "rent_man_range": [10.0, 23.0]},
+                "conditions": {
+                    "types": ["맨션", "단독주택"],
+                    "ranges": [
+                        {"rent_man_range": [10.0, 23.0], "walk": "무제한", "layout": "전체"},
+                        {"rent_man_range": [0.1, 9.999], "walk": "도보 15분 이내", "layout": "부부용(1LDK/2DK 이상)"},
+                    ],
+                },
                 "fetched_at": fetched_at,
                 "stats": suumo_stats,
                 "items": suumo_raw,
@@ -474,10 +586,9 @@ def main() -> int:
 
     combined_raw = koryo_raw + suumo_raw
     valid_items, excluded_items = validate_items(combined_raw)
-    buildings = group_buildings(valid_items)
+    buildings = group_buildings(valid_items, existing_ids=existing_building_ids)
 
     csv_path = Path("secondary_data/mito_properties.csv")
-    json_path = Path("secondary_data/mito_properties.json")
     js_path = Path("secondary_data/mito_properties_data.js")
     write_csv(csv_path, valid_items)
 
@@ -516,7 +627,19 @@ def main() -> int:
     suumo_valid = [p for p in valid_items if p["source"] == "suumo"]
     assert len(suumo_valid) > 0, "유효 SUUMO 매물이 0건입니다."
     coord_rate = len(suumo_valid) / max(len(suumo_raw), 1)
-    assert coord_rate >= 0.8, f"SUUMO 유효 좌표 비율 낮음: {coord_rate:.1%}"
+    assert coord_rate >= 0.9, f"SUUMO 유효 좌표 비율 낮음: {coord_rate:.1%}"
+    # 기존 building_id 충돌 방지 확인 (동일 좌표키 -> 다른 ID 할당 금지)
+    new_id_by_ck = {b["coord_key"]: b["building_id"] for b in buildings}
+    conflicted = [
+        (ck, old_bid, new_id_by_ck[ck])
+        for ck, old_bid in existing_building_ids.items()
+        if ck in new_id_by_ck and new_id_by_ck[ck] != old_bid
+    ]
+    assert not conflicted, f"기존 building_id 충돌 발견: {conflicted}"
+    merged_away = {
+        ck: old_bid for ck, old_bid in existing_building_ids.items() if ck not in new_id_by_ck
+    }
+    preserved = sum(1 for ck, old_bid in existing_building_ids.items() if new_id_by_ck.get(ck) == old_bid)
     raw_csv = csv_path.read_bytes()
     assert raw_csv.startswith(b"\xef\xbb\xbf"), "CSV utf-8-sig BOM 누락"
     with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
@@ -528,6 +651,8 @@ def main() -> int:
         "suumo_stats": suumo_stats,
         "suumo_valid_count": len(suumo_valid),
         "suumo_coord_valid_rate": round(coord_rate, 4),
+        "existing_building_ids_preserved": preserved,
+        "existing_building_ids_merged_away": merged_away,
         "excluded_items": excluded_items,
     }
     Path("intermediate_results/suumo_merge_summary.json").write_text(

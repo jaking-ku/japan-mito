@@ -110,3 +110,19 @@
   * 검증 결과: 헤더 없는 조회 빈 배열 차단, 타 방 키 격리, 위조 INSERT `401` 차단, `security`/`performance` advisor 경고 0건
 * **사용 방법**: 별도 비밀 공유 코드나 초대 링크 없이 웹사이트에 접속하기만 하면 고정 공유 공간에 자동 연결되어 찜, 메모, 추가 매물, 체크리스트가 10초 주기 및 수정 시 자동으로 실시간 동기화됩니다. (최초 자동 연결 시 기존 로컬 데이터는 서버 데이터와 병합 보호됩니다.)
 * **한계 및 보안 주의**: 공개 URL과 클라이언트 코드에 고정 공유 키가 포함되므로 주소를 아는 사람은 누구나 공유 데이터를 열람하거나 수정할 수 있으며, 동시 편집 시 마지막 저장본이 반영됩니다.
+
+## 8. SUUMO 10만엔 미만 확장 및 미토역 생활 인프라 레이어 추가
+
+* **SUUMO 10만엔 미만 부부용 매물 통합**: [02_fetch_suumo_and_merge.py](../scripts/02_fetch_suumo_and_merge.py)
+  * 추가 조건: 미토역 도보 15분 이내, 월세 10만엔 미만, 맨션 및 단독주택, `1LDK`/`2DK`/`2LDK`/`3DK+` 부부 거주 적합 평형(원룸 및 `1K`/`1DK` 제외)
+  * 통합 결과: **전체 208건 / 건물 그룹 140개** (`향릉주판` 60건 + `SUUMO` 148건, 신규 10만엔 미만 67건, 제외 0건)
+  * 유형 분포: `맨션` 154건, `단독주택` 36건, `아파토` 18건
+  * 기존 건물 ID 보호: 동일 좌표 충돌 0건, 기존 97개 ID 유지, 중복 카드 3건은 대표 ID(`b_022`, `b_060`)로 병합 완료
+  * 요약 통계: [suumo_merge_summary.json](../intermediate_results/suumo_merge_summary.json)
+* **미토역 주변 생활 인프라 POI 수집**: [03_fetch_mito_infra.py](../scripts/03_fetch_mito_infra.py)
+  * 출처: OpenStreetMap 공식 Core API (`/api/0.6/map.json`, Overpass API 타임아웃 대체)
+  * 범위: 미토역 반경 2.3km 이내, 편의점 제외, `way` 중심좌표 계산 및 80m 이내 중복 제거
+  * 산출물: [mito_infra.csv](../secondary_data/mito_infra.csv) (`utf-8-sig`), [mito_infra.json](../secondary_data/mito_infra.json), [mito_infra_data.js](../secondary_data/mito_infra_data.js), [infra_summary.json](../intermediate_results/infra_summary.json)
+  * 수집 현황: 총 **109건** (`마트·쇼핑` 10건, `병원·약국` 46건, `공원` 29건, `관공서·우체국` 24건)
+* **색상 비충돌 지도 표현**: 기존 매물·역 색상(블루, 레드, 크림슨, 오렌지, 화이트)과 겹치지 않는 4색 팔레트 적용 (`마트·쇼핑` 틸 청록 `#0f766e`, `병원·약국` 바이올렛 퍼플 `#7c3aed`, `공원` 포레스트 그린 `#15803d`, `관공서·우체국` 딥 브라운 `#78350f`). 지도 상단 카테고리 토글 바, 클릭 팝업, 매물 상세 패널의 최단 마트·병원 직선거리 요약을 함께 제공합니다.
+* **한계**: OpenStreetMap 자원봉사 DB 기준이므로 일부 소규모 마트·의원 누락이나 명칭 변경, 산노마루 청사 부근 관공서 마커 밀집이 있을 수 있습니다. 실제 방문 전 구글 지도 링크로 최신 영업 여부를 확인해야 합니다.
