@@ -18,12 +18,23 @@
   let showFurniture = true;
   let activeRoomId = null;
   let floorGroups = [];
+  let floorFloorMeshes = [];
   let wallMeshes = [];
   let furnitureGroups = [];
   let hotspotEntries = [];
   let camAnim = null;
   let disposables = [];
   let eventsBound = false;
+  let lastFrameTime = 0;
+  let raycaster = null;
+  const moveKeys = {
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+  };
 
   const WALL_H_FULL = 2.55;
   const WALL_H_LOW = 1.05;
@@ -61,6 +72,7 @@
     }
     disposables = [];
     floorGroups = [];
+    floorFloorMeshes = [];
     wallMeshes = [];
     furnitureGroups = [];
     hotspotEntries = [];
@@ -404,6 +416,8 @@
     for (const room of floorData.rooms) {
       const fMat = getFloorMaterial(room, pal);
       const slab = makeBox(room.w, 0.04, room.d, fMat, room.x, -0.02, room.z, false, true);
+      slab.userData = { room, floorData, baseY };
+      floorFloorMeshes.push(slab);
       g.add(slab);
 
       if (room.type === "balcony") {
@@ -562,9 +576,104 @@
       updateFloorButtons();
     }
     const eye = room.cam_eye ? [room.cam_eye[0], room.cam_eye[1] + baseY, room.cam_eye[2]] : [room.x + 1.2, baseY + 1.55, room.z + 1.4];
-    const look = room.cam_look ? [room.cam_look[0], room.cam_look[1] + baseY, room.cam_look[2]] : [room.x, baseY + 1.1, room.z];
+    const rawLook = room.cam_look ? [room.cam_look[0], room.cam_look[1] + baseY, room.cam_look[2]] : [room.x, baseY + 1.1, room.z];
+    // 1인칭 시선 회전 시 벽 밖으로 튕기지 않도록 타겟 거리를 1.6m로 정규화
+    const dx = rawLook[0] - eye[0];
+    const dy = rawLook[1] - eye[1];
+    const dz = rawLook[2] - eye[2];
+    const dist = Math.hypot(dx, dy, dz) || 1;
+    const look = [eye[0] + (dx / dist) * 1.6, eye[1] + (dy / dist) * 1.6, eye[2] + (dz / dist) * 1.6];
     setCameraGoal(eye, look, 650);
     renderSidePhotos(room);
+  }
+
+  function clearMoveKeys() {
+    for (const k of Object.keys(moveKeys)) moveKeys[k] = false;
+    document.querySelectorAll("#room3d-move-pad [data-move]").forEach((b) => b.classList.remove("is-pressed"));
+  }
+
+  function enterEyeLevelView() {
+    if (!camera || !controls || !currentModel) return;
+    const activeFl = currentModel.floors.find((x) => x.level === currentFloorFilter) || currentModel.floors[0];
+    const baseY = currentModel.has_two_floors && activeFl.level === 2 ? FLOOR_GAP : 0;
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    dir.y = 0;
+    if (dir.lengthSq() < 0.001) dir.set(0, 0, -1);
+    dir.normalize();
+    let ex = camera.position.x;
+    let ez = camera.position.z;
+    const hw = activeFl.width / 2;
+    const hd = activeFl.depth / 2;
+    if (Math.abs(ex) > hw || Math.abs(ez) > hd || camera.position.y > baseY + 4) {
+      const ldk = activeFl.rooms.find((r) => r.type === "ldk") || activeFl.rooms[0];
+      ex = ldk.x;
+      ez = ldk.z;
+    }
+    const eye = [ex, baseY + 1.55, ez];
+    const look = [ex + dir.x * 1.6, baseY + 1.38, ez + dir.z * 1.6];
+    setCameraGoal(eye, look, 500);
+    syncCurrentRoomByPosition(true);
+  }
+
+  function syncCurrentRoomByPosition(forceUpdate = false) {
+    if (!camera || !currentModel) return;
+    const x = camera.position.x;
+    const z = camera.position.z;
+    const y = camera.position.y;
+    const floorObj = currentModel.has_two_floors && currentFloorFilter === "all"
+      ? (y >= FLOOR_GAP * 0.65 ? currentModel.floors[1] : currentModel.floors[0])
+      : (currentModel.floors.find((f) => f.level === currentFloorFilter) || currentModel.floors[0]);
+    if (!floorObj) return;
+    let matched = null;
+    for (const r of floorObj.rooms) {
+      if (Math.abs(x - r.x) <= r.w / 2 && Math.abs(z - r.z) <= r.d / 2) {
+        matched = r;
+        break;
+      }
+    }
+    if (matched && (forceUpdate || matched.id !== activeRoomId)) {
+      activeRoomId = matched.id;
+      updateRoomChipActive();
+      renderSidePhotos(matched);
+    }
+  }
+
+  function applyContinuousMove(dt) {
+    const moving = moveKeys.forward || moveKeys.backward || moveKeys.left || moveKeys.right || moveKeys.up || moveKeys.down;
+    if (!moving || !camera || !controls || !currentModel) return;
+    camAnim = null;
+    const forward = new THREE.Vector3();
+    camera.getWorldDirection(forward);
+    forward.y = 0;
+    if (forward.lengthSq() < 0.0001) forward.set(0, 0, -1);
+    forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, THREE.Object3D.DEFAULT_UP).normalize();
+    const speed = 3.4 * dt;
+    const delta = new THREE.Vector3();
+    if (moveKeys.forward) delta.addScaledVector(forward, speed);
+    if (moveKeys.backward) delta.addScaledVector(forward, -speed);
+    if (moveKeys.right) delta.addScaledVector(right, speed);
+    if (moveKeys.left) delta.addScaledVector(right, -speed);
+    if (moveKeys.up) delta.y += 2.2 * dt;
+    if (moveKeys.down) delta.y -= 2.2 * dt;
+
+    camera.position.add(delta);
+    controls.target.add(delta);
+
+    // 공간 밖으로 잃어버리지 않도록 여유 범위 클램프
+    const maxW = Math.max(...currentModel.floors.map((f) => f.width)) / 2 + 6;
+    const maxD = Math.max(...currentModel.floors.map((f) => f.depth)) / 2 + 6;
+    const clampAxis = (val, limit) => Math.max(-limit, Math.min(limit, val));
+    const nx = clampAxis(camera.position.x, maxW);
+    const nz = clampAxis(camera.position.z, maxD);
+    const ny = Math.max(0.55, Math.min(16, camera.position.y));
+    controls.target.x += nx - camera.position.x;
+    controls.target.z += nz - camera.position.z;
+    controls.target.y += ny - camera.position.y;
+    camera.position.set(nx, ny, nz);
+
+    syncCurrentRoomByPosition(false);
   }
 
   function updateRoomChipActive() {
@@ -704,6 +813,8 @@
 
   function animate(now) {
     animId = requestAnimationFrame(animate);
+    const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
+    lastFrameTime = now;
     if (camAnim && camera && controls) {
       const elapsed = now - camAnim.t0;
       const rawT = Math.min(1, elapsed / camAnim.duration);
@@ -712,6 +823,7 @@
       controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, t);
       if (rawT >= 1) camAnim = null;
     }
+    applyContinuousMove(dt);
     if (controls) controls.update();
     if (renderer && scene && camera) renderer.render(scene, camera);
     updateHotspots();
@@ -745,11 +857,47 @@
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
-      controls.maxPolarAngle = Math.PI * 0.49;
-      controls.minDistance = 1.1;
+      controls.maxPolarAngle = Math.PI * 0.85;
+      controls.minDistance = 0.2;
       controls.maxDistance = 32;
+      controls.enablePan = true;
+      controls.screenSpacePanning = false;
+      controls.panSpeed = 1.1;
+      controls.rotateSpeed = 0.75;
       controls.addEventListener("start", () => {
         camAnim = null;
+      });
+    }
+    if (!raycaster) {
+      raycaster = new THREE.Raycaster();
+      renderer.domElement.addEventListener("dblclick", (e) => {
+        if (!currentModel || !camera || !floorFloorMeshes.length) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+        const visibleFloors = floorFloorMeshes.filter((m) => m.parent && m.parent.visible);
+        const hits = raycaster.intersectObjects(visibleFloors, false);
+        if (!hits.length) return;
+        const hit = hits[0];
+        const pt = hit.point;
+        const { room, baseY } = hit.object.userData || {};
+        if (typeof baseY !== "number") return;
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        dir.y = 0;
+        if (dir.lengthSq() < 0.001) dir.set(0, 0, -1);
+        dir.normalize();
+        const eye = [pt.x, baseY + 1.55, pt.z];
+        const look = [pt.x + dir.x * 1.6, baseY + 1.35, pt.z + dir.z * 1.6];
+        setCameraGoal(eye, look, 450);
+        if (room) {
+          activeRoomId = room.id;
+          updateRoomChipActive();
+          renderSidePhotos(room);
+        }
       });
     }
     renderer.setSize(Math.max(1, wrap.clientWidth), Math.max(1, wrap.clientHeight), false);
@@ -828,6 +976,54 @@
         setOverviewCamera();
       });
     });
+    document.getElementById("btn-room3d-eye")?.addEventListener("click", () => enterEyeLevelView());
+    document.querySelectorAll("#room3d-move-pad [data-move]").forEach((btn) => {
+      const dir = btn.dataset.move;
+      const start = (e) => {
+        e.preventDefault();
+        moveKeys[dir] = true;
+        btn.classList.add("is-pressed");
+      };
+      const stop = () => {
+        moveKeys[dir] = false;
+        btn.classList.remove("is-pressed");
+      };
+      btn.addEventListener("pointerdown", start);
+      btn.addEventListener("pointerup", stop);
+      btn.addEventListener("pointerleave", stop);
+      btn.addEventListener("pointercancel", stop);
+    });
+    const codeToMove = {
+      KeyW: "forward",
+      ArrowUp: "forward",
+      KeyS: "backward",
+      ArrowDown: "backward",
+      KeyA: "left",
+      ArrowLeft: "left",
+      KeyD: "right",
+      ArrowRight: "right",
+      KeyQ: "down",
+      KeyE: "up",
+    };
+    const isMoveAllowed = () => {
+      const dlg = document.getElementById("room3d-dialog");
+      const lb = document.getElementById("photo-lightbox-dialog");
+      if (!dlg || !dlg.open || (lb && lb.open)) return false;
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      return !["INPUT", "SELECT", "TEXTAREA"].includes(tag);
+    };
+    document.addEventListener("keydown", (e) => {
+      const key = codeToMove[e.code];
+      if (!key || !isMoveAllowed()) return;
+      if (e.code.startsWith("Arrow")) e.preventDefault();
+      moveKeys[key] = true;
+    });
+    document.addEventListener("keyup", (e) => {
+      const key = codeToMove[e.code];
+      if (!key) return;
+      moveKeys[key] = false;
+    });
+    window.addEventListener("blur", clearMoveKeys);
     document.getElementById("room3d-dialog")?.addEventListener("close", () => {
       close();
     });
@@ -883,6 +1079,8 @@
   }
 
   function close() {
+    clearMoveKeys();
+    lastFrameTime = 0;
     cancelAnimationFrame(animId);
     animId = null;
     camAnim = null;

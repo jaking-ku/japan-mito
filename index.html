@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261223d" />
+  <link rel="stylesheet" href="./styles.css?v=20261223e" />
 </head>
 <body data-active-view="map">
   <header class="app-header">
@@ -622,6 +622,14 @@
           </div>
           <div id="room3d-canvas-wrap" class="room3d-canvas-wrap">
             <div id="room3d-hotspots" class="room3d-hotspots"></div>
+            <div class="room3d-hint" aria-hidden="true">드래그: 둘러보기 · 우클릭/두손가락: 이동 · WASD/패드: 걷기 · 바닥 더블클릭: 그 자리로</div>
+            <div class="room3d-move-pad" id="room3d-move-pad" aria-label="3D 공간 이동 컨트롤">
+              <button type="button" class="room3d-pad-btn pad-up" data-move="forward" aria-label="앞으로 이동">▲</button>
+              <button type="button" class="room3d-pad-btn pad-left" data-move="left" aria-label="왼쪽 이동">◀</button>
+              <button type="button" class="room3d-pad-btn pad-eye" id="btn-room3d-eye" title="눈높이(1.55m) 걷기 시점" aria-label="눈높이 시점">🚶</button>
+              <button type="button" class="room3d-pad-btn pad-right" data-move="right" aria-label="오른쪽 이동">▶</button>
+              <button type="button" class="room3d-pad-btn pad-down" data-move="backward" aria-label="뒤로 이동">▼</button>
+            </div>
           </div>
           <div id="room3d-room-bar" class="room3d-room-bar" aria-label="방별 시점 이동"></div>
         </div>
@@ -638,8 +646,8 @@
   <script src="./secondary_data/mito_properties_data.js"></script>
   <script src="./secondary_data/mito_infra_data.js"></script>
   <script src="./secondary_data/mito_compare_details_data.js"></script>
-  <script src="./secondary_data/mito_room3d_models.js?v=20261223d"></script>
-  <script src="./room3d.js?v=20261223d"></script>
-  <script src="./app.js?v=20261223d"></script>
+  <script src="./secondary_data/mito_room3d_models.js?v=20261223e"></script>
+  <script src="./room3d.js?v=20261223e"></script>
+  <script src="./app.js?v=20261223e"></script>
 </body>
 </html>
